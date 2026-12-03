@@ -54,10 +54,10 @@ export const TechnologyIntelligenceTab: React.FC<TechnologyIntelligenceTabProps>
           
           {/* Header */}
           <div className="grid grid-cols-12 gap-3 px-4 py-3 border-b border-border bg-surface-alt sticky top-0 z-10">
-            <div className="col-span-3 text-[10px] font-mono text-text-muted uppercase tracking-wider">Technology</div>
-            <div className="col-span-4 text-[10px] font-mono text-text-muted uppercase tracking-wider">Resume Claim</div>
-            <div className="col-span-3 text-[10px] font-mono text-text-muted uppercase tracking-wider">GitHub Evidence</div>
-            <div className="col-span-2 text-[10px] font-mono text-text-muted uppercase tracking-wider text-right">Status</div>
+            <div className="col-span-3 text-[11px] font-mono text-text-muted uppercase tracking-wider">Technology</div>
+            <div className="col-span-4 text-[11px] font-mono text-text-muted uppercase tracking-wider">Resume Claim</div>
+            <div className="col-span-3 text-[11px] font-mono text-text-muted uppercase tracking-wider">GitHub Evidence</div>
+            <div className="col-span-2 text-[11px] font-mono text-text-muted uppercase tracking-wider text-right">Status</div>
           </div>
 
           {/* Body */}
@@ -99,7 +99,7 @@ export const TechnologyIntelligenceTab: React.FC<TechnologyIntelligenceTabProps>
                     </div>
                     <div className="col-span-2 flex items-center justify-end gap-1.5">
                       <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`} />
-                      <span className={`text-[10px] font-mono ${statusConfig.color}`}>
+                      <span className={`text-[11px] font-mono ${statusConfig.color}`}>
                         {statusConfig.label}
                       </span>
                     </div>

@@ -14,26 +14,15 @@ import {
   WebhookProcessingState,
 } from '@/lib/webhook/types';
 import {
-  Activity,
-  AlertCircle,
-  AlertTriangle,
-  ArrowRight,
   CheckCircle2,
-  Clock,
   Copy,
-  ExternalLink,
-  FolderGit2,
-  GitBranch,
-  GitCommit,
-  GitPullRequest,
   Key,
-  Layers,
   RefreshCw,
   RotateCcw,
-  Shield,
-  Terminal,
   Zap,
 } from 'lucide-react';
+import { InlineAlert } from './ui/Primitives';
+import { normalizeErrorMessage } from '@/lib/errorUtils';
 
 export const RepositoryEventsTab: React.FC = () => {
   const [deliveries, setDeliveries] = useState<WebhookDeliveryRecord[]>([]);
@@ -68,12 +57,17 @@ export const RepositoryEventsTab: React.FC = () => {
 
   useEffect(() => {
     fetchEvents();
-    const interval = setInterval(fetchEvents, 10000);
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchEvents();
+      }
+    }, 10000);
     return () => clearInterval(interval);
   }, []);
 
   const handleRetryJob = async (jobId: string) => {
     setRetryingJobId(jobId);
+    setErrorMsg(null);
     try {
       const res = await fetch('/api/github/webhook/retry', {
         method: 'POST',
@@ -84,10 +78,10 @@ export const RepositoryEventsTab: React.FC = () => {
       if (res.ok && data.success) {
         fetchEvents();
       } else {
-        alert(data.error || 'Failed to retry analysis job.');
+        setErrorMsg(normalizeErrorMessage(data?.error, 'Failed to retry analysis job.'));
       }
     } catch (err: any) {
-      alert(err.message || 'Error executing retry.');
+      setErrorMsg(normalizeErrorMessage(err?.message, 'Error executing retry.'));
     } finally {
       setRetryingJobId(null);
     }
@@ -110,23 +104,23 @@ export const RepositoryEventsTab: React.FC = () => {
   const getStatusBadge = (status: WebhookProcessingState) => {
     switch (status) {
       case 'completed':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">COMPLETED</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-success-soft text-success-text border border-success-border">COMPLETED</span>;
       case 'processing':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-blue-500/10 text-blue-600 border border-blue-500/20 flex items-center gap-1">
-            <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
+          <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-info-soft text-info-text border border-info-border flex items-center gap-1">
+            <div className="w-2 h-2 rounded-full bg-info animate-pulse" />
             <span>PROCESSING</span>
           </span>
         );
       case 'queued':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/10 text-amber-600 border border-amber-500/20">QUEUED</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-warning-soft text-warning-text border border-warning-border">QUEUED</span>;
       case 'duplicate':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-500/10 text-purple-600 border border-purple-500/20">DUPLICATE</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-secondary-soft text-secondary-ink border border-secondary-border">DUPLICATE</span>;
       case 'failed':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-500/10 text-red-600 border border-red-500/20">FAILED</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-danger-soft text-danger-text border border-danger-border">FAILED</span>;
       case 'ignored':
       default:
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-alt text-text-muted border border-border">IGNORED</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-alt text-text-muted border border-border">IGNORED</span>;
     }
   };
 
@@ -155,18 +149,21 @@ export const RepositoryEventsTab: React.FC = () => {
       </div>
 
       {/* Webhook Configuration / Endpoint Card */}
-      <div className="p-4 rounded-md bg-surface border border-border space-y-3">
+      {errorMsg && (
+        <InlineAlert tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
+      )}
+      <div className="p-4 rounded-lg bg-surface border border-border space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <Key size={15} className="text-text-primary" />
             <h4 className="text-body-sm font-semibold text-text-primary">Webhook Setup Guide</h4>
           </div>
-          <span className="text-[10px] font-mono text-text-muted">Algorithm: HMAC-SHA256 (X-Hub-Signature-256)</span>
+          <span className="text-[11px] font-mono text-text-muted">Algorithm: HMAC-SHA256 (X-Hub-Signature-256)</span>
         </div>
 
         <div className="p-3 rounded bg-surface-alt border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-caption">
           <div className="space-y-0.5">
-            <span className="text-[10px] text-text-muted uppercase block">Payload URL</span>
+            <span className="text-[11px] text-text-muted uppercase block">Payload URL</span>
             <code className="text-text-primary font-semibold text-xs break-all">
               {typeof window !== 'undefined' ? `${window.location.origin}/api/github/webhook` : '/api/github/webhook'}
             </code>
@@ -176,7 +173,7 @@ export const RepositoryEventsTab: React.FC = () => {
             onClick={handleCopyWebhookUrl}
             className="px-2.5 py-1 rounded bg-surface border border-border text-[11px] hover:text-text-primary transition-colors flex items-center gap-1.5 flex-shrink-0"
           >
-            {copiedUrl ? <CheckCircle2 size={12} className="text-emerald-500" /> : <Copy size={12} />}
+            {copiedUrl ? <CheckCircle2 size={12} className="text-success-text" /> : <Copy size={12} />}
             <span>{copiedUrl ? 'Copied' : 'Copy URL'}</span>
           </button>
         </div>
@@ -190,24 +187,24 @@ export const RepositoryEventsTab: React.FC = () => {
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3 rounded-md bg-surface border border-border">
-          <span className="text-[10px] font-mono text-text-muted uppercase block">Total Deliveries</span>
-          <span className="text-heading-sm font-mono font-bold text-text-primary">{deliveries.length}</span>
+          <span className="text-[11px] font-mono text-text-muted uppercase block">Total Deliveries</span>
+          <span className="text-heading-sm font-mono font-semibold text-text-primary">{deliveries.length}</span>
         </div>
         <div className="p-3 rounded-md bg-surface border border-border">
-          <span className="text-[10px] font-mono text-text-muted uppercase block">Completed Jobs</span>
-          <span className="text-heading-sm font-mono font-bold text-emerald-600">
+          <span className="text-[11px] font-mono text-text-muted uppercase block">Completed Jobs</span>
+          <span className="text-heading-sm font-mono font-semibold text-success-text">
             {jobs.filter(j => j.status === 'completed').length}
           </span>
         </div>
         <div className="p-3 rounded-md bg-surface border border-border">
-          <span className="text-[10px] font-mono text-text-muted uppercase block">Processing / Queued</span>
-          <span className="text-heading-sm font-mono font-bold text-blue-600">
+          <span className="text-[11px] font-mono text-text-muted uppercase block">Processing / Queued</span>
+          <span className="text-heading-sm font-mono font-semibold text-info-text">
             {jobs.filter(j => j.status === 'processing' || j.status === 'queued').length}
           </span>
         </div>
         <div className="p-3 rounded-md bg-surface border border-border">
-          <span className="text-[10px] font-mono text-text-muted uppercase block">Failed Jobs</span>
-          <span className={`text-heading-sm font-mono font-bold ${jobs.filter(j => j.status === 'failed').length > 0 ? 'text-red-600' : 'text-text-primary'}`}>
+          <span className="text-[11px] font-mono text-text-muted uppercase block">Failed Jobs</span>
+          <span className={`text-heading-sm font-mono font-semibold ${jobs.filter(j => j.status === 'failed').length > 0 ? 'text-danger-text' : 'text-text-primary'}`}>
             {jobs.filter(j => j.status === 'failed').length}
           </span>
         </div>
@@ -267,15 +264,15 @@ export const RepositoryEventsTab: React.FC = () => {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     {getStatusBadge(job.status)}
-                    <span className="px-2 py-0.5 rounded bg-surface-alt text-[10px] font-mono font-semibold text-text-primary border border-border uppercase">
+                    <span className="px-2 py-0.5 rounded bg-surface-alt text-[11px] font-mono font-semibold text-text-primary border border-border uppercase">
                       {job.eventType}
                     </span>
                     {job.action && (
-                      <span className="text-[10px] font-mono text-text-muted">
+                      <span className="text-[11px] font-mono text-text-muted">
                         action: {job.action}
                       </span>
                     )}
-                    <span className="text-[10px] font-mono text-text-muted">
+                    <span className="text-[11px] font-mono text-text-muted">
                       delivery: {job.eventDeliveryId.slice(0, 8)}
                     </span>
                   </div>
@@ -293,7 +290,7 @@ export const RepositoryEventsTab: React.FC = () => {
 
                 <div className="flex items-center gap-3 font-mono text-caption text-text-muted self-start sm:self-auto">
                   {job.targetSha && (
-                    <span>SHA: <code className="text-text-primary font-bold">{job.targetSha.slice(0, 7)}</code></span>
+                    <span>SHA: <code className="text-text-primary font-semibold">{job.targetSha.slice(0, 7)}</code></span>
                   )}
                   <span>{new Date(job.createdAt).toLocaleTimeString()}</span>
                 </div>
@@ -301,11 +298,11 @@ export const RepositoryEventsTab: React.FC = () => {
 
               {/* Triggered Operations Badges */}
               <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                <span className="text-[10px] font-mono uppercase text-text-muted mr-1">Triggered:</span>
+                <span className="text-[11px] font-mono uppercase text-text-muted mr-1">Triggered:</span>
                 {job.requestedOperations.map((op) => (
                   <span
                     key={op}
-                    className="px-1.5 py-0.5 rounded bg-surface-alt border border-border text-[10px] font-mono text-text-secondary"
+                    className="px-1.5 py-0.5 rounded bg-surface-alt border border-border text-[11px] font-mono text-text-secondary"
                   >
                     {op}
                   </span>
@@ -314,11 +311,11 @@ export const RepositoryEventsTab: React.FC = () => {
 
               {/* Error & Retry Banner */}
               {job.status === 'failed' && job.error && (
-                <div className="p-3 rounded bg-red-500/10 border border-red-500/20 text-caption text-red-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-3 rounded bg-danger-soft border border-danger-border text-caption text-danger-text flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
                     <span className="font-semibold">Execution Failure: </span>
                     <span>{job.error.message}</span>
-                    <span className="text-[10px] font-mono block text-red-500">
+                    <span className="text-[11px] font-mono block text-danger-text">
                       Code: {job.error.code} • Retry Count: {job.retryCount}/{job.maxRetries}
                     </span>
                   </div>
@@ -327,7 +324,7 @@ export const RepositoryEventsTab: React.FC = () => {
                     <button
                       onClick={() => handleRetryJob(job.id)}
                       disabled={retryingJobId === job.id}
-                      className="px-3 py-1.5 rounded bg-red-600 text-white text-caption font-medium hover:bg-red-700 disabled:opacity-50 transition-colors flex items-center gap-1.5 flex-shrink-0"
+                      className="px-3 py-1.5 rounded bg-danger text-primary-foreground text-caption font-medium hover:opacity-90 disabled:opacity-50 transition-colors flex items-center gap-1.5 flex-shrink-0"
                     >
                       <RotateCcw size={12} className={retryingJobId === job.id ? 'animate-spin' : ''} />
                       <span>Retry Job</span>

@@ -75,14 +75,14 @@ export const GitHubActivityChart: React.FC<GitHubActivityChartProps> = ({ github
                 <span className="truncate">{repo.name}</span>
                 <ExternalLink size={10} className="text-text-muted flex-shrink-0" />
               </a>
-              <span className="px-2 py-0.5 rounded-sm bg-surface border border-border text-[10px] font-mono text-text-muted">
+              <span className="px-2 py-0.5 rounded-sm bg-surface border border-border text-[11px] font-mono text-text-muted">
                 {repo.codeQualityScore === null ? 'n/a' : `${repo.codeQualityScore}/100`}
               </span>
             </div>
 
             <p className="text-caption text-text-muted line-clamp-1">{repo.description}</p>
 
-            <div className="flex items-center justify-between text-[10px] font-mono text-text-muted pt-1">
+            <div className="flex items-center justify-between text-[11px] font-mono text-text-muted pt-1">
               <div className="flex items-center gap-2.5">
                 <span className="text-text-secondary font-medium">{repo.stars} ★</span>
                 <span>{repo.forks} forks</span>

@@ -11,7 +11,7 @@ interface GitHubAuditTabProps {
 function MetricPill({ label, value }: { label: string; value: string }) {
   return (
     <div className="text-center">
-      <span className="text-text-muted text-[10px] uppercase font-mono tracking-wider block">{label}</span>
+      <span className="text-text-muted text-[11px] uppercase font-mono tracking-wider block">{label}</span>
       <span className="font-mono font-medium text-sm text-text-primary">{value}</span>
     </div>
   );
@@ -101,19 +101,19 @@ export const GitHubAuditTab: React.FC<GitHubAuditTabProps> = ({ github }) => {
       {/* Profile Stats Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-md bg-surface border border-border">
-          <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Public Repos</p>
+          <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Public Repos</p>
           <p className="text-xl font-mono font-medium text-text-primary mt-1">{github.publicReposCount}</p>
         </div>
         <div className="p-4 rounded-md bg-surface border border-border">
-          <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Total Stars</p>
+          <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Total Stars</p>
           <p className="text-xl font-mono font-medium text-text-primary mt-1">{github.totalStars}</p>
         </div>
         <div className="p-4 rounded-md bg-surface border border-border">
-          <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Total Forks</p>
+          <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Total Forks</p>
           <p className="text-xl font-mono font-medium text-text-primary mt-1">{github.totalForks}</p>
         </div>
         <div className="p-4 rounded-md bg-surface border border-border">
-          <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">PR Merge Ratio</p>
+          <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">PR Merge Ratio</p>
           <p className="text-xl font-mono font-medium text-text-primary mt-1">
             {github.prMergeRatio === null ? 'N/A' : `${github.prMergeRatio}%`}
           </p>
@@ -143,9 +143,9 @@ export const GitHubAuditTab: React.FC<GitHubAuditTabProps> = ({ github }) => {
               { label: 'Deps', pts: github.hygieneBreakdown.dependencyPoints, max: 10 },
             ].map(({ label, pts, max }) => (
               <div key={label} className="p-3 rounded-sm bg-surface-alt border border-border text-center">
-                <p className="text-[10px] text-text-muted uppercase font-mono">{label}</p>
+                <p className="text-[11px] text-text-muted uppercase font-mono">{label}</p>
                 <p className="font-mono font-medium text-sm text-text-primary mt-0.5">
-                  {pts}<span className="text-[10px] text-text-muted">/{max}</span>
+                  {pts}<span className="text-[11px] text-text-muted">/{max}</span>
                 </p>
               </div>
             ))}
@@ -240,13 +240,13 @@ export const GitHubAuditTab: React.FC<GitHubAuditTabProps> = ({ github }) => {
                         <ExternalLink size={11} className="text-text-muted" />
                       </a>
                       {repo.isArchived && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">archived</span>
+                        <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">archived</span>
                       )}
                       {repo.isFork && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">fork</span>
+                        <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">fork</span>
                       )}
                       {isDeepInspected && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border-strong text-text-primary">deep</span>
+                        <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border-strong text-text-primary">deep</span>
                       )}
                     </div>
                     {repo.description && (
@@ -269,7 +269,7 @@ export const GitHubAuditTab: React.FC<GitHubAuditTabProps> = ({ github }) => {
                     <span className="text-text-secondary">{repo.language}</span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono">
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono">
                     <span className={`px-1.5 py-0.5 rounded-sm border ${
                       repo.hasCiWorkflow === true ? 'bg-surface-alt border-border text-text-primary' :
                       repo.hasCiWorkflow === false ? 'bg-surface border-border text-text-muted' :

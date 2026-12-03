@@ -34,7 +34,7 @@ export const ScoreCard: React.FC<ScoreCardProps> = ({
           <h3 className="text-heading-sm text-text-primary">Engineering score matrix</h3>
           <p className="text-caption text-text-muted mt-0.5">Resume heuristics shown where calculated. GitHub scores stay unavailable until real evidence exists.</p>
         </div>
-        <span className="px-2 py-1 rounded-sm border border-border text-[10px] font-mono text-text-secondary uppercase tracking-wider">
+        <span className="px-2 py-1 rounded-sm border border-border text-mono-meta font-mono text-text-secondary uppercase tracking-normal">
           {recommendation}
         </span>
       </div>
@@ -44,15 +44,15 @@ export const ScoreCard: React.FC<ScoreCardProps> = ({
 
         {/* Score */}
         <div className="md:col-span-3 flex flex-col items-center justify-center p-5 rounded-md bg-surface-alt border border-border text-center">
-          <span className="font-mono text-4xl font-bold text-text-primary tracking-tight">
+          <span className="font-mono text-4xl font-heading text-text-primary tracking-tight tabular-nums">
             {overallScore === null ? '—' : overallScore}
           </span>
-          <span className="text-[10px] font-mono text-text-muted uppercase mt-1">
+          <span className="text-mono-meta font-mono text-text-muted uppercase mt-1">
             {overallScore === null ? 'Unavailable' : '/ 100'}
           </span>
           <div className="mt-3 pt-3 border-t border-border w-full">
             <p className="text-body-sm font-medium text-text-primary truncate">{profileName}</p>
-            <p className="text-[10px] font-mono text-text-muted mt-0.5">{targetRole}</p>
+            <p className="text-mono-meta font-mono text-text-muted mt-0.5">{targetRole}</p>
           </div>
         </div>
 

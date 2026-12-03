@@ -1,22 +1,12 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { GeistSans } from 'geist/font/sans';
+import { GeistMono } from 'geist/font/mono';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'DevPilot | Repository Intelligence Platform',
-  description: 'An operating system for understanding software repositories. Explore architecture, symbols, dependencies, and code relationships.',
+  title: 'DevPulse AI | Repository Observability & Engineering Intelligence',
+  description:
+    'Deterministic AST symbol analysis, commit-scoped RAG Q&A, 6-layer security auditing, and bounded developer agent workflows for GitHub repositories.',
 };
 
 export default function RootLayout({
@@ -25,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="bg-bg text-text-primary min-h-screen font-sans antialiased">
         {children}
       </body>

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { CodebaseIntelligence } from '@/lib/intelligence/types';
 import { RepositoryIndex } from '@/lib/repository/types';
+import { getCachedRepositoryBundle, setCachedRepositoryBundle } from '@/lib/workspaceCache';
 import {
   Network,
   Cpu,
@@ -31,6 +32,8 @@ import {
   Info
 } from 'lucide-react';
 import { normalizeErrorMessage } from '@/lib/errorUtils';
+import { useSession } from '@/lib/auth/useSession';
+import { InlineAlert } from './ui/Primitives';
 
 interface CodebaseIntelligenceTabProps {
   initialRepoFullName?: string;
@@ -52,6 +55,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
   initialRepoFullName = 'Gopalkrishna10845445/devpulse-ai',
   preloadedIndex,
 }) => {
+  const { authenticated } = useSession();
   const [repoInput, setRepoInput] = useState(initialRepoFullName);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStep, setAnalysisStep] = useState('idle');
@@ -65,30 +69,17 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
   const [depSearchQuery, setDepSearchQuery] = useState('');
   const [depCategoryFilter, setDepCategoryFilter] = useState<string>('ALL');
 
-  useEffect(() => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
-    }
-    setRepoInput(initialRepoFullName);
-    setIntelligence(null);
-    setErrorMsg(null);
-    setAnalysisStep('idle');
-
-    // Auto-trigger analysis for the repository
-    if (initialRepoFullName) {
-      runAnalysis(initialRepoFullName);
-    }
-
-    return () => {
-      if (abortRef.current) {
-        abortRef.current.abort();
-      }
-    };
-  }, [initialRepoFullName]);
-
-  const runAnalysis = async (targetRepo: string, forceRefresh = false) => {
+  const runAnalysis = useCallback(async (targetRepo: string, forceRefresh = false) => {
     if (!targetRepo.trim()) return;
+
+    if (!forceRefresh && !preloadedIndex) {
+      const cached = getCachedRepositoryBundle(targetRepo.trim());
+      if (cached?.intelligence) {
+        setIntelligence(cached.intelligence);
+        setAnalysisStep('completed');
+        return;
+      }
+    }
 
     if (abortRef.current) {
       abortRef.current.abort();
@@ -123,6 +114,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
 
       if (res.ok && data.success) {
         setIntelligence(data.intelligence);
+        setCachedRepositoryBundle(trimmedRepo, { intelligence: data.intelligence });
         setAnalysisStep('completed');
       } else {
         setErrorMsg(normalizeErrorMessage(data?.error, 'Codebase intelligence analysis failed.'));
@@ -138,7 +130,34 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
         setIsAnalyzing(false);
       }
     }
-  };
+  }, [preloadedIndex]);
+
+  useEffect(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    setRepoInput(initialRepoFullName);
+    setErrorMsg(null);
+    setAnalysisStep('idle');
+
+    const cached = initialRepoFullName ? getCachedRepositoryBundle(initialRepoFullName) : null;
+    if (cached?.intelligence) {
+      setIntelligence(cached.intelligence);
+      setAnalysisStep('completed');
+    } else {
+      setIntelligence(null);
+      if (initialRepoFullName && (authenticated || preloadedIndex)) {
+        runAnalysis(initialRepoFullName);
+      }
+    }
+
+    return () => {
+      if (abortRef.current) {
+        abortRef.current.abort();
+      }
+    };
+  }, [initialRepoFullName, authenticated, preloadedIndex, runAnalysis]);
 
   const handleAnalyze = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -266,7 +285,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
           <button
             type="submit"
             disabled={isAnalyzing || !repoInput.trim()}
-            className="w-full sm:w-auto px-4 py-2 rounded-md bg-text-primary text-white text-body-sm font-medium hover:bg-text-secondary transition-colors disabled:opacity-40 flex items-center justify-center gap-2 whitespace-nowrap"
+            className="w-full sm:w-auto px-4 py-2 rounded-md bg-primary text-white text-body-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-45 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             {isAnalyzing ? (
               <>
@@ -276,7 +295,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
             ) : (
               <>
                 <Cpu size={14} />
-                <span>Re-Analyze Codebase</span>
+                <span>{intelligence ? 'Re-Analyze Codebase' : 'Analyze Codebase'}</span>
               </>
             )}
           </button>
@@ -290,10 +309,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-md bg-surface-alt border border-border text-caption text-red-600 flex items-center gap-2">
-            <AlertCircle size={14} className="flex-shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
+          <InlineAlert tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
         )}
       </div>
 
@@ -314,27 +330,27 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
           {/* Top Structural Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="p-4 rounded-md bg-surface border border-border">
-              <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Total Files</p>
+              <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Total Files</p>
               <p className="text-xl font-mono font-medium text-text-primary mt-1">{metrics.totalFiles}</p>
             </div>
             <div className="p-4 rounded-md bg-surface border border-border">
-              <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Analyzed Files</p>
+              <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Analyzed Files</p>
               <p className="text-xl font-mono font-medium text-text-primary mt-1">{metrics.analyzedFiles}</p>
             </div>
             <div className="p-4 rounded-md bg-surface border border-border">
-              <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Code Symbols</p>
+              <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Code Symbols</p>
               <p className="text-xl font-mono font-medium text-text-primary mt-1">{metrics.symbolsCount}</p>
             </div>
             <div className="p-4 rounded-md bg-surface border border-border">
-              <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Est. Lines of Code</p>
+              <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Est. Lines of Code</p>
               <p className="text-xl font-mono font-medium text-text-primary mt-1">{metrics.totalLinesOfCode.toLocaleString()}</p>
             </div>
             <div className="p-4 rounded-md bg-surface border border-border">
-              <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Modularity Score</p>
+              <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Modularity Score</p>
               <p className="text-xl font-mono font-medium text-text-primary mt-1">{metrics.modularityScore}/100</p>
             </div>
             <div className="p-4 rounded-md bg-surface border border-border">
-              <p className="text-[10px] text-text-muted uppercase font-mono tracking-wider">Coupling Score</p>
+              <p className="text-[11px] text-text-muted uppercase font-mono tracking-wider">Coupling Score</p>
               <p className="text-xl font-mono font-medium text-text-primary mt-1">{metrics.internalCouplingScore}%</p>
             </div>
           </div>
@@ -387,19 +403,19 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-border">
                   <div className="space-y-1">
-                    <p className="text-[10px] font-mono uppercase text-text-muted">Technologies & Libraries</p>
+                    <p className="text-[11px] font-mono uppercase text-text-muted">Technologies & Libraries</p>
                     <p className="text-caption text-text-secondary leading-relaxed">{summary.technologies}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] font-mono uppercase text-text-muted">Directory Layout</p>
+                    <p className="text-[11px] font-mono uppercase text-text-muted">Directory Layout</p>
                     <p className="text-caption text-text-secondary leading-relaxed">{summary.structure}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] font-mono uppercase text-text-muted">Major Modules</p>
+                    <p className="text-[11px] font-mono uppercase text-text-muted">Major Modules</p>
                     <p className="text-caption text-text-secondary leading-relaxed">{summary.majorModules}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-[10px] font-mono uppercase text-text-muted">Execution Model</p>
+                    <p className="text-[11px] font-mono uppercase text-text-muted">Execution Model</p>
                     <p className="text-caption text-text-secondary leading-relaxed">{summary.executionModel}</p>
                   </div>
                 </div>
@@ -481,7 +497,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                         <div key={i} className="p-2.5 rounded-sm bg-surface-alt border border-border space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="font-mono font-medium text-text-primary text-xs">{f.name}</span>
-                            <span className="px-1.5 py-0.5 rounded-sm bg-surface border border-border text-[10px] font-mono text-text-muted uppercase">
+                            <span className="px-1.5 py-0.5 rounded-sm bg-surface border border-border text-[11px] font-mono text-text-muted uppercase">
                               {f.category}
                             </span>
                           </div>
@@ -586,7 +602,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {Object.entries(patterns).map(([key, value], idx) => (
                     <div key={idx} className="p-3 rounded-md bg-surface-alt border border-border space-y-1">
-                      <p className="text-[10px] uppercase font-mono text-text-muted">{key}</p>
+                      <p className="text-[11px] uppercase font-mono text-text-muted">{key}</p>
                       <p className="text-caption font-mono text-text-primary font-medium">{value}</p>
                     </div>
                   ))}
@@ -606,7 +622,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-medium text-body-sm text-text-primary">{layer.name}</span>
-                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-surface-alt text-text-muted border border-border">
+                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm bg-surface-alt text-text-muted border border-border">
                               {layer.path}
                             </span>
                           </div>
@@ -619,7 +635,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
 
                       {layer.keySymbols.length > 0 && (
                         <div className="pt-2 border-t border-border space-y-1">
-                          <p className="text-[10px] uppercase font-mono text-text-muted">Key Exported Symbols:</p>
+                          <p className="text-[11px] uppercase font-mono text-text-muted">Key Exported Symbols:</p>
                           <div className="flex flex-wrap gap-1.5">
                             {layer.keySymbols.map((sym, sIdx) => (
                               <span key={sIdx} className="px-2 py-0.5 rounded-sm bg-surface-alt text-[11px] font-mono text-text-primary border border-border">
@@ -656,7 +672,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                       </div>
                       <div className="text-right font-mono text-caption text-text-muted">
                         <p>{dir.fileCount} files</p>
-                        <p className="text-[10px]">{(dir.bytes / 1024).toFixed(1)} KB</p>
+                        <p className="text-[11px]">{(dir.bytes / 1024).toFixed(1)} KB</p>
                       </div>
                     </div>
                   ))}
@@ -675,7 +691,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                         <p className="font-mono font-medium text-xs text-text-primary">{file.path}</p>
                         <p className="text-[11px] text-text-muted mt-0.5">{file.description}</p>
                       </div>
-                      <span className="px-1.5 py-0.5 rounded-sm bg-surface border border-border text-[10px] font-mono text-text-secondary whitespace-nowrap">
+                      <span className="px-1.5 py-0.5 rounded-sm bg-surface border border-border text-[11px] font-mono text-text-secondary whitespace-nowrap">
                         {file.role}
                       </span>
                     </div>
@@ -721,7 +737,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
               <div className="rounded-md bg-surface border border-border overflow-hidden">
                 <div className="overflow-x-auto max-h-96">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-surface-alt border-b border-border text-[10px] uppercase text-text-muted sticky top-0">
+                    <thead className="bg-surface-alt border-b border-border text-[11px] uppercase text-text-muted sticky top-0">
                       <tr>
                         <th className="p-3">Package Name</th>
                         <th className="p-3">Version Constraint</th>
@@ -743,7 +759,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                             <td className="p-3 font-medium text-text-primary">{dep.name}</td>
                             <td className="p-3 text-text-muted">{dep.versionConstraint || 'latest'}</td>
                             <td className="p-3">
-                              <span className={`px-1.5 py-0.5 rounded-sm text-[10px] ${dep.isDev ? 'bg-surface-alt text-text-muted border border-border' : 'bg-surface-alt text-text-primary border border-border font-medium'}`}>
+                              <span className={`px-1.5 py-0.5 rounded-sm text-[11px] ${dep.isDev ? 'bg-surface-alt text-text-muted border border-border' : 'bg-surface-alt text-text-primary border border-border font-medium'}`}>
                                 {dep.isDev ? 'dev' : 'prod'}
                               </span>
                             </td>
@@ -795,7 +811,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
               <div className="rounded-md bg-surface border border-border overflow-hidden">
                 <div className="overflow-x-auto max-h-96">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-surface-alt border-b border-border text-[10px] uppercase text-text-muted sticky top-0">
+                    <thead className="bg-surface-alt border-b border-border text-[11px] uppercase text-text-muted sticky top-0">
                       <tr>
                         <th className="p-3">Symbol Name</th>
                         <th className="p-3">Kind</th>
@@ -816,13 +832,13 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                           <tr key={idx} className="hover:bg-surface-alt/50 transition-colors">
                             <td className="p-3 font-medium text-text-primary">{sym.name}</td>
                             <td className="p-3">
-                              <span className="px-1.5 py-0.5 rounded-sm text-[10px] bg-surface-alt text-text-secondary border border-border uppercase">
+                              <span className="px-1.5 py-0.5 rounded-sm text-[11px] bg-surface-alt text-text-secondary border border-border uppercase">
                                 {sym.kind}
                               </span>
                             </td>
                             <td className="p-3 text-text-muted truncate max-w-xs">{sym.filePath}</td>
                             <td className="p-3">
-                              <span className={`px-1.5 py-0.5 rounded-sm text-[10px] ${sym.isExported ? 'text-text-primary bg-surface-alt border border-border' : 'text-text-muted'}`}>
+                              <span className={`px-1.5 py-0.5 rounded-sm text-[11px] ${sym.isExported ? 'text-text-primary bg-surface-alt border border-border' : 'text-text-muted'}`}>
                                 {sym.isExported ? 'yes' : 'no'}
                               </span>
                             </td>
@@ -854,13 +870,13 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                           <ArrowRight size={12} className="text-text-muted" />
                           <span className="text-text-secondary">{rel.toModule}</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border font-mono text-[10px] text-text-muted">
+                        <span className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border font-mono text-[11px] text-text-muted">
                           {rel.importCount} imports
                         </span>
                       </div>
 
                       <div className="space-y-1 text-caption font-mono text-text-muted border-t border-border pt-2">
-                        <p className="text-[10px] uppercase font-mono text-text-muted">Sample Linkages:</p>
+                        <p className="text-[11px] uppercase font-mono text-text-muted">Sample Linkages:</p>
                         {rel.sampleImports.map((samp, sIdx) => (
                           <p key={sIdx} className="pl-2 text-text-secondary">• {samp}</p>
                         ))}
@@ -877,7 +893,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
             <div className="rounded-md bg-surface border border-border overflow-hidden">
               <div className="overflow-x-auto max-h-96">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-surface-alt border-b border-border text-[10px] uppercase text-text-muted sticky top-0">
+                  <thead className="bg-surface-alt border-b border-border text-[11px] uppercase text-text-muted sticky top-0">
                     <tr>
                       <th className="p-3">File Path</th>
                       <th className="p-3">Role</th>
@@ -892,7 +908,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                       <tr key={idx} className="hover:bg-surface-alt/50 transition-colors">
                         <td className="p-3 text-text-primary font-medium">{file.filePath}</td>
                         <td className="p-3">
-                          <span className="px-1.5 py-0.5 rounded-sm text-[10px] bg-surface-alt border border-border text-text-secondary">
+                          <span className="px-1.5 py-0.5 rounded-sm text-[11px] bg-surface-alt border border-border text-text-secondary">
                             {file.role}
                           </span>
                         </td>
@@ -924,7 +940,7 @@ export const CodebaseIntelligenceTab: React.FC<CodebaseIntelligenceTabProps> = (
                         <p className="font-mono font-medium text-text-primary">{ep.path}</p>
                         <p className="text-text-muted text-[11px] mt-0.5">{ep.description}</p>
                       </div>
-                      <span className="px-1.5 py-0.5 rounded-sm bg-surface border border-border text-text-muted font-mono text-[10px] uppercase">
+                      <span className="px-1.5 py-0.5 rounded-sm bg-surface border border-border text-text-muted font-mono text-[11px] uppercase">
                         {ep.type}
                       </span>
                     </div>

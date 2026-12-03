@@ -1,24 +1,30 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import Link from 'next/link';
 import {
-  LayoutDashboard,
-  Code2,
-  MessageSquare,
+  Activity,
   BarChart3,
-  Shield,
-  GitPullRequest,
-  Zap,
   Bot,
-  Settings,
-  ChevronRight,
+  Code2,
+  FolderGit2,
   GitBranch,
+  GitPullRequest,
   Github,
+  LayoutDashboard,
+  MessageSquare,
+  Settings,
+  Shield,
+  X,
+  Zap,
 } from 'lucide-react';
 import { useSession } from '@/lib/auth/useSession';
+import { DevPulseLogo } from './ui/Primitives';
 
 export type NavSection =
   | 'overview'
+  | 'repositories'
+  | 'analytics'
   | 'agent'
   | 'codebase'
   | 'qa'
@@ -40,27 +46,36 @@ interface NavItem {
   id: NavSection;
   label: string;
   icon: React.ReactNode;
-  badge?: string;
+  href?: string;
+  tag?: string;
 }
 
 interface SidebarProps {
   activeSection: NavSection;
-  onSelectSection: (section: NavSection) => void;
+  onSelectSection?: (section: NavSection) => void;
   currentRepo?: string;
   isOpenMobile: boolean;
   onCloseMobile: () => void;
 }
 
-const navItems: NavItem[] = [
-  { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
-  { id: 'agent', label: 'DevPilot Agent', icon: <Bot size={16} />, badge: 'AI' },
-  { id: 'codebase', label: 'Codebase', icon: <Code2 size={16} /> },
-  { id: 'qa', label: 'Q&A', icon: <MessageSquare size={16} /> },
-  { id: 'engineering', label: 'Engineering', icon: <BarChart3 size={16} /> },
-  { id: 'security', label: 'Security', icon: <Shield size={16} /> },
-  { id: 'pullrequests', label: 'Pull Requests', icon: <GitPullRequest size={16} /> },
-  { id: 'events', label: 'Events & Hooks', icon: <Zap size={16} /> },
-  { id: 'settings', label: 'Settings', icon: <Settings size={16} /> },
+const workspaceItems: NavItem[] = [
+  { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} strokeWidth={1.75} />, href: '/dashboard' },
+  { id: 'repositories', label: 'Repositories', icon: <FolderGit2 size={16} strokeWidth={1.75} />, href: '/repositories' },
+  { id: 'analytics', label: 'Observability', icon: <Activity size={16} strokeWidth={1.75} />, href: '/analytics' },
+];
+
+const intelligenceItems: NavItem[] = [
+  { id: 'agent', label: 'DevPilot Agent', icon: <Bot size={16} strokeWidth={1.75} />, tag: 'ReAct' },
+  { id: 'codebase', label: 'Codebase AST', icon: <Code2 size={16} strokeWidth={1.75} /> },
+  { id: 'qa', label: 'Codebase Q&A', icon: <MessageSquare size={16} strokeWidth={1.75} /> },
+  { id: 'engineering', label: 'Engineering', icon: <BarChart3 size={16} strokeWidth={1.75} /> },
+  { id: 'security', label: 'Security', icon: <Shield size={16} strokeWidth={1.75} /> },
+  { id: 'pullrequests', label: 'Pull Requests', icon: <GitPullRequest size={16} strokeWidth={1.75} /> },
+  { id: 'events', label: 'Webhooks & Jobs', icon: <Zap size={16} strokeWidth={1.75} /> },
+];
+
+const platformItems: NavItem[] = [
+  { id: 'settings', label: 'Settings', icon: <Settings size={16} strokeWidth={1.75} />, href: '/settings' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -73,113 +88,193 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { user, authenticated, loading } = useSession();
   const resolvedSection = resolveSection(activeSection);
 
+  useEffect(() => {
+    if (!isOpenMobile) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpenMobile, onCloseMobile]);
+
+  const renderNavItem = (item: NavItem) => {
+    const isActive = resolvedSection === item.id;
+    const baseClasses = `w-full flex items-center justify-between px-2.5 h-9 rounded-md text-body-sm transition-colors duration-150 ${
+      isActive
+        ? 'bg-primary-soft text-primary-ink font-medium border border-primary-border'
+        : 'text-text-secondary hover:text-foreground hover:bg-surface-secondary border border-transparent'
+    }`;
+
+    const inner = (
+      <>
+        <span className="flex items-center gap-2.5 min-w-0">
+          <span className={`w-4 flex items-center justify-center flex-shrink-0 ${isActive ? 'text-primary-ink' : 'text-muted-foreground'}`}>
+            {item.icon}
+          </span>
+          <span className="truncate">{item.label}</span>
+        </span>
+        {item.tag && (
+          <span
+            className={`text-mono-meta font-mono px-1.5 py-0.5 rounded border ${
+              isActive
+                ? 'bg-surface text-primary-ink border-primary-border'
+                : 'bg-surface-secondary text-muted-foreground border-border'
+            }`}
+          >
+            {item.tag}
+          </span>
+        )}
+      </>
+    );
+
+    if (item.href) {
+      const targetHref =
+        item.id === 'overview'
+          ? `/dashboard?repo=${encodeURIComponent(currentRepo)}`
+          : `${item.href}?repo=${encodeURIComponent(currentRepo)}`;
+
+      return (
+        <Link
+          key={item.id}
+          href={targetHref}
+          onClick={() => {
+            if (item.id === 'overview' && onSelectSection) {
+              onSelectSection('overview');
+            }
+            onCloseMobile();
+          }}
+          aria-current={isActive ? 'page' : undefined}
+          className={baseClasses}
+        >
+          {inner}
+        </Link>
+      );
+    }
+
+    if (onSelectSection) {
+      return (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => {
+            onSelectSection(item.id);
+            onCloseMobile();
+          }}
+          aria-current={isActive ? 'page' : undefined}
+          className={baseClasses}
+        >
+          {inner}
+        </button>
+      );
+    }
+
+    return (
+      <Link
+        key={item.id}
+        href={`/dashboard?section=${item.id}&repo=${encodeURIComponent(currentRepo)}`}
+        onClick={onCloseMobile}
+        aria-current={isActive ? 'page' : undefined}
+        className={baseClasses}
+      >
+        {inner}
+      </Link>
+    );
+  };
+
   const content = (
     <div className="flex flex-col h-full bg-surface border-r border-border select-none">
       {/* Brand Header */}
-      <div className="h-[52px] px-4 flex items-center justify-between border-b border-border bg-surface">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-text-primary rounded flex items-center justify-center text-white text-xs font-bold font-mono tracking-tight shadow-sm">
-            DP
-          </div>
+      <div className="h-topbar-h px-4 flex items-center justify-between border-b border-border flex-shrink-0">
+        <Link href="/" className="flex items-center gap-2.5 group" aria-label="DevPulse AI Home">
+          <DevPulseLogo size={28} />
           <div className="flex flex-col">
-            <span className="font-semibold text-body-sm text-text-primary leading-none tracking-tight">
-              DevPilot
+            <span className="font-semibold text-body-sm text-text-primary leading-tight tracking-tight group-hover:text-primary transition-colors">
+              DevPulse AI
             </span>
-            <span className="text-[10px] font-mono text-text-muted tracking-wide mt-0.5">
-              Developer Intelligence
+            <span className="text-mono-meta font-mono text-text-muted leading-tight">
+              Observability
             </span>
           </div>
-        </div>
-        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-surface-alt text-text-muted border border-border">
-          v1.0
-        </span>
+        </Link>
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          className="lg:hidden p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-surface-alt"
+          aria-label="Close navigation menu"
+        >
+          <X size={16} />
+        </button>
       </div>
 
-      {/* Navigation Links */}
+      {/* Navigation */}
       <nav
-        className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto no-scrollbar"
+        className="flex-1 py-4 px-3 overflow-y-auto thin-scrollbar"
         role="navigation"
-        aria-label="Main navigation"
+        aria-label="Primary workspace navigation"
       >
-        <div className="px-2 pb-1.5 pt-0.5 text-[10px] font-mono uppercase tracking-wider text-text-muted">
-          Platform
+        <div>
+          <p className="px-2.5 pb-1.5 text-label font-medium text-text-muted">Workspace</p>
+          <div className="space-y-1">{workspaceItems.map(renderNavItem)}</div>
         </div>
-        {navItems.map((item) => {
-          const isActive = resolvedSection === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => {
-                onSelectSection(item.id);
-                onCloseMobile();
-              }}
-              aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-body-sm transition-all duration-150 ${
-                isActive
-                  ? 'bg-surface-alt text-text-primary font-medium border-l-2 border-text-primary shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary hover:bg-surface-alt/70'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span className={isActive ? 'text-text-primary' : 'text-text-muted'}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {item.badge && (
-                  <span className="text-[9px] font-mono font-medium px-1 py-0.2 rounded bg-surface border border-border text-text-muted">
-                    {item.badge}
-                  </span>
-                )}
-                {isActive && <ChevronRight size={13} className="text-text-muted" />}
-              </div>
-            </button>
-          );
-        })}
+
+        <div className="mt-5">
+          <p className="px-2.5 pb-1.5 text-label font-medium text-text-muted">Intelligence</p>
+          <div className="space-y-1">{intelligenceItems.map(renderNavItem)}</div>
+        </div>
+
+        <div className="mt-5">
+          <p className="px-2.5 pb-1.5 text-label font-medium text-text-muted">Platform</p>
+          <div className="space-y-1">{platformItems.map(renderNavItem)}</div>
+        </div>
       </nav>
 
-      {/* Bottom Section: Active Target Repository */}
-      <div className="p-3 border-t border-border bg-surface-alt/40 space-y-2.5">
-        <div className="p-2 rounded-md bg-surface border border-border space-y-1">
+      {/* Bottom Target Repo + Identity */}
+      <div className="p-3 border-t border-border bg-surface-alt/60 space-y-3 flex-shrink-0">
+        <Link
+          href={`/repositories?repo=${encodeURIComponent(currentRepo)}`}
+          onClick={onCloseMobile}
+          className="block p-2.5 rounded-lg bg-surface border border-border hover:border-border-strong transition-colors space-y-1"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted flex items-center gap-1">
-              <GitBranch size={11} className="text-text-muted" />
-              Repository
+            <span className="text-[11px] text-text-muted flex items-center gap-1.5">
+              <GitBranch size={12} className="text-text-muted" aria-hidden="true" />
+              Active target
             </span>
-            <span className="flex items-center gap-1 text-[10px] font-mono text-semantic-green">
+            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-semantic-green">
               <span className="w-1.5 h-1.5 rounded-full bg-semantic-green" />
-              Live
+              Scoped
             </span>
           </div>
           <p className="font-mono text-caption font-medium text-text-primary truncate" title={currentRepo}>
             {currentRepo}
           </p>
-        </div>
+        </Link>
 
-        {/* User Identity Area */}
         {loading ? (
-          <div className="flex items-center gap-2.5 pt-1 px-1">
-            <div className="w-7 h-7 rounded-full bg-surface-alt animate-pulse" />
-            <div className="space-y-1 flex-1">
-              <div className="h-3 w-16 bg-surface-alt animate-pulse rounded" />
-              <div className="h-2 w-12 bg-surface-alt animate-pulse rounded" />
+          <div className="flex items-center gap-2.5 px-1 py-1">
+            <div className="w-7 h-7 rounded-full bg-surface-hover animate-pulse flex-shrink-0" />
+            <div className="space-y-1.5 flex-1">
+              <div className="h-3 w-20 bg-surface-hover animate-pulse rounded" />
+              <div className="h-2.5 w-14 bg-surface-hover animate-pulse rounded" />
             </div>
           </div>
         ) : !authenticated || !user ? (
-          <div className="pt-1">
-            <a
-              href="/api/auth/github"
-              className="flex items-center justify-center gap-2 w-full px-2.5 py-1.5 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-alt text-caption font-medium text-text-primary transition-colors cursor-pointer"
-            >
-              <Github size={13} className="text-text-primary" />
-              <span>Sign in with GitHub</span>
-            </a>
-          </div>
+          <Link
+            href="/login"
+            onClick={onCloseMobile}
+            className="flex items-center justify-center gap-2 w-full h-9 px-3 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-alt text-caption font-medium text-text-primary transition-colors"
+          >
+            <Github size={14} aria-hidden="true" />
+            <span>Sign in with GitHub</span>
+          </Link>
         ) : (
-          <div className="flex items-center justify-between pt-1 px-1">
+          <Link
+            href="/settings"
+            onClick={onCloseMobile}
+            className="flex items-center justify-between px-1.5 py-1 rounded-md hover:bg-surface transition-colors"
+          >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-full overflow-hidden border border-border flex-shrink-0 bg-surface-alt flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full overflow-hidden border border-border flex-shrink-0 bg-surface flex items-center justify-center">
                 {user.avatarUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -188,22 +283,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-[11px] font-mono font-bold text-text-primary">
+                  <span className="text-[11px] font-mono font-semibold text-text-primary">
                     {((user.displayName || user.githubLogin || 'U').trim()[0] || 'U').toUpperCase()}
                   </span>
                 )}
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-caption font-medium text-text-primary truncate leading-tight">
-                  {user.displayName || user.githubLogin || 'GitHub User'}
+                  {user.displayName || user.githubLogin}
                 </span>
-                <span className="text-[10px] text-text-muted font-mono truncate leading-tight">
+                <span className="text-[11px] text-text-muted font-mono truncate leading-tight">
                   @{user.githubLogin}
                 </span>
               </div>
             </div>
-            <span className="w-1.5 h-1.5 rounded-full bg-semantic-green flex-shrink-0" title="Connected" />
-          </div>
+            <span className="w-2 h-2 rounded-full bg-semantic-green flex-shrink-0" title="Session active" />
+          </Link>
         )}
       </div>
     </div>
@@ -211,16 +306,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-sidebar-w fixed left-0 top-0 bottom-0 z-40">
         {content}
       </aside>
 
-      {/* Mobile Drawer */}
       {isOpenMobile && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="fixed inset-0 bg-black/20 backdrop-blur-sm" onClick={onCloseMobile} />
-          <div className="relative w-sidebar-w max-w-xs flex-1 h-full z-10 shadow-modal">
+        <div
+          className="lg:hidden fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Workspace navigation"
+        >
+          <div
+            className="fixed inset-0 bg-foreground/35"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <div className="relative w-sidebar-w max-w-[85vw] flex-1 h-full z-10 shadow-modal">
             {content}
           </div>
         </div>
@@ -229,10 +331,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
 };
 
-/** Map legacy section IDs to new consolidated sections */
-function resolveSection(section: NavSection): NavSection {
+export function resolveSection(section: NavSection): NavSection {
   switch (section) {
     case 'ingestion':
+      return 'repositories';
     case 'intelligence':
       return 'codebase';
     case 'rag':

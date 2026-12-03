@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="p-6 rounded-md bg-surface border border-border shadow-xs space-y-4 max-w-2xl mx-auto my-6 text-center">
-          <div className="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-full bg-warning-soft border border-warning-border text-warning-text flex items-center justify-center mx-auto">
             <AlertTriangle size={24} />
           </div>
           <div className="space-y-1">
@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="pt-2 flex items-center justify-center gap-3">
             <button
               onClick={this.handleReset}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-text-primary text-white text-body-sm font-medium rounded-md hover:bg-slate-800 transition-colors shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground text-body-sm font-medium rounded-md hover:bg-primary-hover transition-colors shadow-xs cursor-pointer"
             >
               <RefreshCw size={14} />
               <span>Retry Component</span>

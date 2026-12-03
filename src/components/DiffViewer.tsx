@@ -17,26 +17,26 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ diff, className = '' }) 
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Ignore clipboard error
+      // Ignore clipboard failure
     }
   };
 
   const lines = diff.split('\n');
 
   return (
-    <div className={`relative rounded-md border border-border bg-surface-alt font-mono text-[12px] overflow-hidden ${className}`}>
-      {/* Diff Header / Actions */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-surface text-caption text-text-muted">
-        <span className="font-semibold text-text-primary text-[11px]">UNIFIED DIFF</span>
+    <div className={`relative rounded-lg border border-border bg-surface-alt font-mono text-[12px] overflow-hidden ${className}`}>
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-surface text-caption text-text-muted">
+        <span className="font-semibold text-text-primary text-[11px]">Unified diff</span>
         <button
+          type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1 text-[11px] hover:text-text-primary transition-colors"
-          title="Copy diff to clipboard"
+          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+          aria-label="Copy diff to clipboard"
         >
           {copied ? (
             <>
-              <Check size={12} className="text-emerald-500" />
-              <span className="text-emerald-500">Copied</span>
+              <Check size={12} className="text-semantic-green" />
+              <span className="text-semantic-green">Copied</span>
             </>
           ) : (
             <>
@@ -47,27 +47,26 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ diff, className = '' }) 
         </button>
       </div>
 
-      {/* Diff Lines */}
-      <div className="p-3 overflow-x-auto max-h-80 space-y-0.5">
+      <div className="p-3 overflow-x-auto max-h-80 space-y-0.5 thin-scrollbar">
         {lines.map((line, idx) => {
-          let lineStyle = 'text-text-muted';
+          let lineStyle = 'text-text-secondary';
           let bgStyle = '';
 
           if (line.startsWith('---') || line.startsWith('+++')) {
             lineStyle = 'font-semibold text-text-primary';
           } else if (line.startsWith('@@')) {
-            lineStyle = 'text-blue-500/80 font-semibold';
-            bgStyle = 'bg-blue-500/5';
+            lineStyle = 'text-primary-ink font-semibold';
+            bgStyle = 'bg-primary-soft -mx-3 px-3';
           } else if (line.startsWith('+')) {
-            lineStyle = 'text-emerald-600 dark:text-emerald-400';
-            bgStyle = 'bg-emerald-500/10 -mx-3 px-3';
+            lineStyle = 'text-success-text';
+            bgStyle = 'bg-success-soft -mx-3 px-3';
           } else if (line.startsWith('-')) {
-            lineStyle = 'text-red-600 dark:text-red-400';
-            bgStyle = 'bg-red-500/10 -mx-3 px-3';
+            lineStyle = 'text-danger-text';
+            bgStyle = 'bg-danger-soft -mx-3 px-3';
           }
 
           return (
-            <div key={idx} className={`whitespace-pre font-mono ${lineStyle} ${bgStyle}`}>
+            <div key={idx} className={`whitespace-pre font-mono leading-relaxed ${lineStyle} ${bgStyle}`}>
               {line || ' '}
             </div>
           );

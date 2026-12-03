@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "bullmq": "^6.3.7",
+    "geist": "^1.9.2",
     "ioredis": "^6.0.0",
     "lucide-react": "^0.453.0",
     "next": "^14.2.15",

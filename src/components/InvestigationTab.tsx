@@ -43,10 +43,10 @@ export const InvestigationTab: React.FC<InvestigationTabProps> = ({ questions })
                 <div className="space-y-1.5 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-caption font-mono font-medium text-text-primary">Q{idx + 1}</span>
-                    <span className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-[10px] font-mono text-text-muted">
+                    <span className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-[11px] font-mono text-text-muted">
                       {q.category}
                     </span>
-                    <span className="text-[10px] text-text-muted font-mono">Target: {q.targetSkillOrClaim}</span>
+                    <span className="text-[11px] text-text-muted font-mono">Target: {q.targetSkillOrClaim}</span>
                   </div>
                   <h5 className="text-body-sm font-medium text-text-primary leading-relaxed">{q.question}</h5>
                 </div>

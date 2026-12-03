@@ -26,7 +26,7 @@ export const EngineeringHealthTab: React.FC<EngineeringHealthTabProps> = ({ dete
           { label: 'Section health', value: deterministic.sectionHealthScore },
         ].map((item, idx) => (
           <div key={idx} className="p-4 bg-surface border border-border rounded-md">
-            <p className="text-[10px] font-mono text-text-muted uppercase tracking-wider">{item.label}</p>
+            <p className="text-[11px] font-mono text-text-muted uppercase tracking-wider">{item.label}</p>
             <p className="text-xl font-mono font-semibold text-text-primary mt-1">{item.value}/100</p>
           </div>
         ))}
@@ -44,7 +44,7 @@ export const EngineeringHealthTab: React.FC<EngineeringHealthTabProps> = ({ dete
             { label: 'GitHub', detected: deterministic.hasGitHub },
           ].map((field, idx) => (
             <div key={idx} className={`p-3 rounded-md flex items-center justify-between border ${
-              field.detected ? 'bg-green-50 border-green-200 text-semantic-green' : 'bg-red-50 border-red-200 text-semantic-red'
+              field.detected ? 'bg-success-soft border-success-border text-success-text' : 'bg-danger-soft border-danger-border text-danger-text'
             }`}>
               <span>{field.label}</span>
               <span className="font-medium">{field.detected ? 'Detected' : 'Missing'}</span>
@@ -59,7 +59,7 @@ export const EngineeringHealthTab: React.FC<EngineeringHealthTabProps> = ({ dete
           <h4 className="text-[11px] font-mono text-text-muted uppercase tracking-wider">
             Extracted impact metrics ({deterministic.metricCount})
           </h4>
-          <span className="text-[10px] font-mono text-text-muted">Regex: %, $, Latency ms, Scale</span>
+          <span className="text-[11px] font-mono text-text-muted">Regex: %, $, Latency ms, Scale</span>
         </div>
 
         {deterministic.extractedMetrics.length === 0 ? (
@@ -72,7 +72,7 @@ export const EngineeringHealthTab: React.FC<EngineeringHealthTabProps> = ({ dete
                   {m.raw}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-mono text-text-muted uppercase">{m.type}</p>
+                  <p className="text-[11px] font-mono text-text-muted uppercase">{m.type}</p>
                   <p className="text-caption text-text-secondary truncate">{m.contextSnippet}</p>
                 </div>
               </div>
@@ -93,12 +93,12 @@ export const EngineeringHealthTab: React.FC<EngineeringHealthTabProps> = ({ dete
                 key={idx}
                 className={`px-3 py-1 rounded-md border flex items-center gap-1.5 font-medium text-[11px] ${
                   isWeak
-                    ? 'bg-red-50 border-red-200 text-semantic-red'
-                    : 'bg-green-50 border-green-200 text-semantic-green'
+                    ? 'bg-danger-soft border-danger-border text-danger-text'
+                    : 'bg-success-soft border-success-border text-success-text'
                 }`}
               >
                 <span>{verb.word}</span>
-                <span className="text-[9px] opacity-70 uppercase">({verb.category})</span>
+                <span className="text-[11px] opacity-70 uppercase">({verb.category})</span>
               </span>
             );
           })}

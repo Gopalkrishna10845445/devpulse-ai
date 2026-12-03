@@ -120,13 +120,13 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
             placeholder="Branch (optional)"
             value={branchInput}
             onChange={(e) => setBranchInput(e.target.value)}
-            className="w-full sm:w-36 px-3 py-2 rounded-md bg-surface-alt border border-border text-body-sm text-text-primary font-mono focus:outline-none focus:border-border-strong"
+            className="w-full sm:w-44 px-3 py-2 rounded-md bg-surface-alt border border-border text-body-sm text-text-primary font-mono focus:outline-none focus:border-border-strong"
           />
 
           <button
             type="submit"
             disabled={isIngesting || !repoInput.trim()}
-            className="w-full sm:w-auto px-4 py-2 rounded-md bg-text-primary text-white font-medium text-body-sm hover:bg-text-secondary transition-colors disabled:opacity-50 flex items-center justify-center gap-2 whitespace-nowrap"
+            className="w-full sm:w-auto px-4 py-2 rounded-md bg-primary text-white font-medium text-body-sm hover:bg-primary-hover transition-colors disabled:opacity-45 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             {isIngesting ? (
               <>
@@ -147,7 +147,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-md bg-red-50 border border-red-200 text-caption text-semantic-red flex items-center gap-2">
+          <div className="p-3 rounded-md bg-danger-soft border border-danger-border text-caption text-danger-text flex items-center gap-2">
             <AlertCircle size={14} />
             <span>{errorMsg}</span>
           </div>
@@ -169,7 +169,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
               { label: 'Skipped', value: index.ingestion.skippedFilesCount },
             ].map((tile, idx) => (
               <div key={idx} className="p-4 bg-surface border border-border rounded-md">
-                <p className="text-[10px] font-mono text-text-muted uppercase tracking-wider">{tile.label}</p>
+                <p className="text-[11px] font-mono text-text-muted uppercase tracking-wider">{tile.label}</p>
                 <p className="text-xl font-mono font-semibold text-text-primary mt-1">{tile.value}</p>
               </div>
             ))}
@@ -239,7 +239,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
                       {index.languages.map((lang, idx) => (
                         <div
                           key={idx}
-                          style={{ width: `${Math.max(1, lang.percentage)}%`, backgroundColor: lang.color || '#94a3b8' }}
+                          style={{ width: `${Math.max(1, lang.percentage)}%`, backgroundColor: lang.color || 'var(--chart-6)' }}
                           className="h-full transition-all"
                           title={`${lang.name}: ${lang.percentage}% (${(lang.bytes / 1024).toFixed(1)} KB)`}
                         />
@@ -250,12 +250,12 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
                       {index.languages.map((lang, idx) => (
                         <div key={idx} className="p-3 rounded-md bg-surface-alt border border-border flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: lang.color || '#94a3b8' }} />
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: lang.color || 'var(--chart-6)' }} />
                             <span className="text-body-sm font-medium text-text-primary">{lang.name}</span>
                           </div>
                           <div className="text-right">
                             <span className="text-body-sm font-mono font-medium text-text-primary">{lang.percentage}%</span>
-                            <span className="text-[10px] font-mono text-text-muted block">{lang.fileCount} files</span>
+                            <span className="text-[11px] font-mono text-text-muted block">{lang.fileCount} files</span>
                           </div>
                         </div>
                       ))}
@@ -279,17 +279,17 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-body-sm text-text-primary">{fw.name}</span>
-                            <span className="px-2 py-0.5 rounded-sm bg-surface border border-border text-[10px] font-mono text-text-muted uppercase">
+                            <span className="px-2 py-0.5 rounded-sm bg-surface border border-border text-[11px] font-mono text-text-muted uppercase">
                               {fw.category}
                             </span>
                           </div>
-                          <span className="text-[10px] font-mono text-text-muted">
+                          <span className="text-[11px] font-mono text-text-muted">
                             {fw.confidence}
                           </span>
                         </div>
 
                         <div className="space-y-0.5 pt-1 border-t border-border text-caption text-text-muted">
-                          <p className="text-[10px] font-mono text-text-muted uppercase">Evidence:</p>
+                          <p className="text-[11px] font-mono text-text-muted uppercase">Evidence:</p>
                           {fw.evidence.map((ev, eIdx) => (
                             <p key={eIdx} className="font-mono text-caption text-text-secondary pl-2">• {ev}</p>
                           ))}
@@ -318,7 +318,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-body-sm text-text-primary">{mod.name}</span>
-                            <span className="font-mono text-[10px] px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">
+                            <span className="font-mono text-[11px] px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">
                               {mod.detectedRole}
                             </span>
                           </div>
@@ -368,7 +368,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
 
                 <div className="overflow-x-auto max-h-96">
                   <table className="w-full text-left text-caption font-mono">
-                    <thead className="bg-surface-alt border-b border-border text-[10px] uppercase text-text-muted sticky top-0">
+                    <thead className="bg-surface-alt border-b border-border text-[11px] uppercase text-text-muted sticky top-0">
                       <tr>
                         <th className="p-3">Dependency</th>
                         <th className="p-3">Version</th>
@@ -385,12 +385,12 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
                             <td className="p-3 font-medium text-text-primary">{dep.name}</td>
                             <td className="p-3 text-text-muted">{dep.versionConstraint || '*'}</td>
                             <td className="p-3">
-                              <span className={`px-2 py-0.5 rounded-sm text-[10px] border ${dep.isDev ? 'bg-surface-alt border-border text-text-muted' : 'bg-surface-alt border-border text-text-primary'}`}>
+                              <span className={`px-2 py-0.5 rounded-sm text-[11px] border ${dep.isDev ? 'bg-surface-alt border-border text-text-muted' : 'bg-surface-alt border-border text-text-primary'}`}>
                                 {dep.isDev ? 'dev' : 'prod'}
                               </span>
                             </td>
                             <td className="p-3 text-text-muted">{dep.manifestPath}</td>
-                            <td className="p-3 text-text-muted uppercase text-[10px]">{dep.ecosystem}</td>
+                            <td className="p-3 text-text-muted uppercase text-[11px]">{dep.ecosystem}</td>
                           </tr>
                         ))}
                     </tbody>
@@ -416,7 +416,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
 
               <div className="overflow-x-auto max-h-96">
                 <table className="w-full text-left text-caption font-mono">
-                  <thead className="bg-surface-alt border-b border-border text-[10px] uppercase text-text-muted sticky top-0">
+                  <thead className="bg-surface-alt border-b border-border text-[11px] uppercase text-text-muted sticky top-0">
                     <tr>
                       <th className="p-3">File Path</th>
                       <th className="p-3">Language</th>
@@ -434,7 +434,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
                           <td className="p-3 text-text-muted">{file.language || 'Plain Text'}</td>
                           <td className="p-3 text-text-muted">{(file.sizeBytes / 1024).toFixed(1)} KB</td>
                           <td className="p-3">
-                            <span className="px-2 py-0.5 rounded-sm text-[10px] text-semantic-green font-mono">
+                            <span className="px-2 py-0.5 rounded-sm text-[11px] text-semantic-green font-mono">
                               {file.status}
                             </span>
                           </td>
@@ -457,7 +457,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
               <div className="bg-surface border border-border rounded-md overflow-hidden">
                 <div className="overflow-x-auto max-h-96">
                   <table className="w-full text-left text-caption font-mono">
-                    <thead className="bg-surface-alt border-b border-border text-[10px] uppercase text-text-muted sticky top-0">
+                    <thead className="bg-surface-alt border-b border-border text-[11px] uppercase text-text-muted sticky top-0">
                       <tr>
                         <th className="p-3">Path</th>
                         <th className="p-3">Reason</th>
@@ -470,7 +470,7 @@ export const RepositoryIngestionTab: React.FC<RepositoryIngestionTabProps> = ({
                           <td className="p-3 text-text-muted">{item.path}</td>
                           <td className="p-3 text-semantic-amber">{item.reason}</td>
                           <td className="p-3">
-                            <span className="px-2 py-0.5 rounded-sm text-[10px] bg-surface-alt border border-border text-text-muted">
+                            <span className="px-2 py-0.5 rounded-sm text-[11px] bg-surface-alt border border-border text-text-muted">
                               excluded
                             </span>
                           </td>

@@ -15,7 +15,7 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ githubUsername }) =>
           <Clock size={16} className="text-text-muted" />
           Recent activity
         </h3>
-        <span className="text-[10px] font-mono text-text-muted uppercase">Not live</span>
+        <span className="text-[11px] font-mono text-text-muted uppercase">Not live</span>
       </div>
 
       <p className="text-body-sm text-text-muted leading-relaxed">

@@ -52,13 +52,13 @@ export const RepositoryHeader: React.FC<RepositoryHeaderProps> = ({
             </a>
           )}
 
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[10px] font-mono text-text-secondary">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[11px] font-mono text-text-secondary">
             <GitBranch size={10} className="text-text-muted" />
             {defaultBranch}
           </span>
 
           {commitSha && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[10px] font-mono text-text-muted">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[11px] font-mono text-text-muted">
               <GitCommit size={10} />
               {commitSha.slice(0, 7)}
             </span>

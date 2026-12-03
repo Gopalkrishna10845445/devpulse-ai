@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 import { DiffViewer } from './DiffViewer';
+import { InlineAlert } from './ui/Primitives';
 
 interface PullRequestReviewTabProps {
   initialRepoFullName?: string;
@@ -134,16 +135,16 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
   const getSeverityBadge = (severity: PRFindingSeverity) => {
     switch (severity) {
       case 'critical':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-500/10 text-red-600 border border-red-500/20">CRITICAL</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-danger-soft text-danger-text border border-danger-border">CRITICAL</span>;
       case 'high':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20">HIGH</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-warning-soft text-warning-text border border-warning-border">HIGH</span>;
       case 'medium':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-yellow-500/10 text-yellow-600 border border-yellow-500/20">MEDIUM</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-warning-soft text-warning-text border border-warning-border">MEDIUM</span>;
       case 'low':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-600 border border-blue-500/20">LOW</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-info-soft text-info-text border border-info-border">LOW</span>;
       case 'info':
       default:
-        return <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface-alt text-text-muted border border-border">INFO</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-alt text-text-muted border border-border">INFO</span>;
     }
   };
 
@@ -151,14 +152,14 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
     switch (verdict) {
       case 'request_changes':
         return (
-          <span className="px-3 py-1 rounded text-caption font-mono font-bold uppercase bg-red-500/10 text-red-600 border border-red-500/30 flex items-center gap-1.5">
+          <span className="px-3 py-1 rounded text-caption font-mono font-semibold uppercase bg-danger-soft text-danger-text border border-danger-border flex items-center gap-1.5">
             <AlertCircle size={14} />
             <span>Changes Requested</span>
           </span>
         );
       case 'comment':
         return (
-          <span className="px-3 py-1 rounded text-caption font-mono font-bold uppercase bg-amber-500/10 text-amber-600 border border-amber-500/30 flex items-center gap-1.5">
+          <span className="px-3 py-1 rounded text-caption font-mono font-semibold uppercase bg-warning-soft text-warning-text border border-warning-border flex items-center gap-1.5">
             <AlertTriangle size={14} />
             <span>Comments & Advisories</span>
           </span>
@@ -166,7 +167,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
       case 'approve':
       default:
         return (
-          <span className="px-3 py-1 rounded text-caption font-mono font-bold uppercase bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 flex items-center gap-1.5">
+          <span className="px-3 py-1 rounded text-caption font-mono font-semibold uppercase bg-success-soft text-success-text border border-success-border flex items-center gap-1.5">
             <CheckCircle2 size={14} />
             <span>Approved (Clean Diff)</span>
           </span>
@@ -226,7 +227,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
           <button
             type="submit"
             disabled={isReviewing || !repoInput.trim() || !prNumberInput.trim()}
-            className="w-full sm:w-auto px-5 py-2 rounded bg-text-primary text-white text-body-sm font-medium hover:bg-text-secondary disabled:opacity-50 transition-colors flex items-center justify-center gap-2 flex-shrink-0"
+            className="w-full sm:w-auto px-5 py-2 rounded-md bg-primary text-white text-body-sm font-medium hover:bg-primary-hover disabled:opacity-45 transition-colors flex items-center justify-center gap-2 flex-shrink-0 cursor-pointer"
           >
             {isReviewing ? (
               <>
@@ -243,9 +244,8 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
         </form>
 
         {errorMsg && (
-          <div className="mt-3 p-3 rounded bg-red-500/10 border border-red-500/20 text-body-sm text-red-600 flex items-start gap-2">
-            <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
-            <span>{errorMsg}</span>
+          <div className="mt-3">
+            <InlineAlert tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
           </div>
         )}
       </div>
@@ -261,7 +261,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                   <span className="px-2 py-0.5 rounded bg-surface-alt text-caption font-mono text-text-primary border border-border font-semibold">
                     #{review.pullRequest.number}
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-surface-alt text-text-secondary border border-border">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-mono uppercase bg-surface-alt text-text-secondary border border-border">
                     {review.pullRequest.state}
                   </span>
                   <div className="flex items-center gap-1.5 text-caption text-text-muted font-mono">
@@ -272,22 +272,22 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                   </div>
                 </div>
 
-                <h3 className="text-heading-md font-bold text-text-primary">
+                <h3 className="text-heading-md font-semibold text-text-primary">
                   {review.pullRequest.title}
                 </h3>
 
                 <div className="flex items-center gap-4 text-caption text-text-muted font-mono flex-wrap">
                   <span>Author: <strong className="text-text-secondary">{review.pullRequest.author}</strong></span>
                   <span>Base: <code className="text-text-muted">{review.baseCommit.slice(0, 7)}</code></span>
-                  <span>Head: <code className="text-text-primary font-bold">{review.headCommit.slice(0, 7)}</code></span>
+                  <span>Head: <code className="text-text-primary font-semibold">{review.headCommit.slice(0, 7)}</code></span>
                 </div>
               </div>
 
               <div className="flex flex-col items-start md:items-end gap-2 flex-shrink-0">
                 {getVerdictBadge(review.summary.verdict)}
                 <div className="flex items-center gap-3 font-mono text-caption">
-                  <span className="text-emerald-600 font-semibold">+{review.pullRequest.additions}</span>
-                  <span className="text-red-600 font-semibold">-{review.pullRequest.deletions}</span>
+                  <span className="text-success-text font-semibold">+{review.pullRequest.additions}</span>
+                  <span className="text-danger-text font-semibold">-{review.pullRequest.deletions}</span>
                   <span className="text-text-muted">{review.changedFiles.length} files</span>
                 </div>
               </div>
@@ -296,32 +296,32 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
             {/* Severity Breakdown Bar */}
             <div className="pt-3 border-t border-border grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div className="p-2.5 rounded bg-surface-alt border border-border">
-                <span className="text-[10px] font-mono text-text-muted uppercase block">Critical</span>
-                <span className={`text-heading-sm font-mono font-bold ${review.summary.criticalCount > 0 ? 'text-red-600' : 'text-text-primary'}`}>
+                <span className="text-[11px] font-mono text-text-muted uppercase block">Critical</span>
+                <span className={`text-heading-sm font-mono font-semibold ${review.summary.criticalCount > 0 ? 'text-danger-text' : 'text-text-primary'}`}>
                   {review.summary.criticalCount}
                 </span>
               </div>
               <div className="p-2.5 rounded bg-surface-alt border border-border">
-                <span className="text-[10px] font-mono text-text-muted uppercase block">High</span>
-                <span className={`text-heading-sm font-mono font-bold ${review.summary.highCount > 0 ? 'text-amber-600' : 'text-text-primary'}`}>
+                <span className="text-[11px] font-mono text-text-muted uppercase block">High</span>
+                <span className={`text-heading-sm font-mono font-semibold ${review.summary.highCount > 0 ? 'text-warning-text' : 'text-text-primary'}`}>
                   {review.summary.highCount}
                 </span>
               </div>
               <div className="p-2.5 rounded bg-surface-alt border border-border">
-                <span className="text-[10px] font-mono text-text-muted uppercase block">Medium</span>
-                <span className="text-heading-sm font-mono font-bold text-text-primary">
+                <span className="text-[11px] font-mono text-text-muted uppercase block">Medium</span>
+                <span className="text-heading-sm font-mono font-semibold text-text-primary">
                   {review.summary.mediumCount}
                 </span>
               </div>
               <div className="p-2.5 rounded bg-surface-alt border border-border">
-                <span className="text-[10px] font-mono text-text-muted uppercase block">Low</span>
-                <span className="text-heading-sm font-mono font-bold text-text-primary">
+                <span className="text-[11px] font-mono text-text-muted uppercase block">Low</span>
+                <span className="text-heading-sm font-mono font-semibold text-text-primary">
                   {review.summary.lowCount}
                 </span>
               </div>
               <div className="p-2.5 rounded bg-surface-alt border border-border">
-                <span className="text-[10px] font-mono text-text-muted uppercase block">Info</span>
-                <span className="text-heading-sm font-mono font-bold text-text-primary">
+                <span className="text-[11px] font-mono text-text-muted uppercase block">Info</span>
+                <span className="text-heading-sm font-mono font-semibold text-text-primary">
                   {review.summary.infoCount}
                 </span>
               </div>
@@ -349,7 +349,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
               }`}
             >
               <span>Review Findings</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[10px] font-mono text-text-muted">
+              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[11px] font-mono text-text-muted">
                 {review.findings.length}
               </span>
             </button>
@@ -362,7 +362,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
               }`}
             >
               <span>Changed Files & Diff</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[10px] font-mono text-text-muted">
+              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[11px] font-mono text-text-muted">
                 {review.changedFiles.length}
               </span>
             </button>
@@ -388,8 +388,8 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                       <Layers size={16} className="text-text-primary" />
                       <h4 className="text-body-sm font-semibold text-text-primary">Architecture Impact</h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
-                      review.architectureImpact.status === 'critical' ? 'bg-red-500/10 text-red-600' : 'bg-surface-alt text-text-secondary'
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-mono uppercase ${
+                      review.architectureImpact.status === 'critical' ? 'bg-danger-soft text-danger-text' : 'bg-surface-alt text-text-secondary'
                     }`}>
                       {review.architectureImpact.status}
                     </span>
@@ -404,8 +404,8 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                       <Shield size={16} className="text-text-primary" />
                       <h4 className="text-body-sm font-semibold text-text-primary">Security Impact</h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
-                      review.securityImpact.status === 'critical' ? 'bg-red-500/10 text-red-600' : 'bg-surface-alt text-text-secondary'
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-mono uppercase ${
+                      review.securityImpact.status === 'critical' ? 'bg-danger-soft text-danger-text' : 'bg-surface-alt text-text-secondary'
                     }`}>
                       {review.securityImpact.status}
                     </span>
@@ -420,7 +420,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                       <TestTube size={16} className="text-text-primary" />
                       <h4 className="text-body-sm font-semibold text-text-primary">Testing Impact</h4>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-surface-alt text-text-secondary">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-mono uppercase bg-surface-alt text-text-secondary">
                       {review.testingImpact.status}
                     </span>
                   </div>
@@ -434,8 +434,8 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                       <Package size={16} className="text-text-primary" />
                       <h4 className="text-body-sm font-semibold text-text-primary">Dependency Impact</h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
-                      review.dependencyImpact.status === 'critical' ? 'bg-red-500/10 text-red-600' : 'bg-surface-alt text-text-secondary'
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-mono uppercase ${
+                      review.dependencyImpact.status === 'critical' ? 'bg-danger-soft text-danger-text' : 'bg-surface-alt text-text-secondary'
                     }`}>
                       {review.dependencyImpact.status}
                     </span>
@@ -450,7 +450,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                       <FileText size={16} className="text-text-primary" />
                       <h4 className="text-body-sm font-semibold text-text-primary">Documentation Impact</h4>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-surface-alt text-text-secondary">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-mono uppercase bg-surface-alt text-text-secondary">
                       {review.documentationImpact.status}
                     </span>
                   </div>
@@ -477,13 +477,13 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
 
                 <div className="p-4 rounded-md bg-surface border border-border space-y-3">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 size={16} className="text-emerald-500" />
+                    <CheckCircle2 size={16} className="text-success-text" />
                     <h4 className="text-body-sm font-semibold text-text-primary">Validation Checklist</h4>
                   </div>
                   <ul className="space-y-2 font-mono text-caption text-text-secondary">
                     {review.validationPlan.map((step, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="text-emerald-600 font-bold">✓</span>
+                        <span className="text-success-text font-semibold">✓</span>
                         <span>{step}</span>
                       </li>
                     ))}
@@ -560,10 +560,10 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               {getSeverityBadge(f.severity)}
-                              <span className="px-1.5 py-0.5 rounded bg-surface-alt text-[10px] font-mono text-text-muted border border-border uppercase">
+                              <span className="px-1.5 py-0.5 rounded bg-surface-alt text-[11px] font-mono text-text-muted border border-border uppercase">
                                 {f.category}
                               </span>
-                              <span className="text-[10px] font-mono text-text-muted">
+                              <span className="text-[11px] font-mono text-text-muted">
                                 {f.rule}
                               </span>
                             </div>
@@ -592,7 +592,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                             <div className="p-3 rounded bg-surface border border-border space-y-1.5">
                               <div className="flex items-center justify-between text-caption font-medium text-text-primary">
                                 <span>Evidence:</span>
-                                <span className="text-[10px] font-mono text-text-muted">Confidence: {f.confidence}</span>
+                                <span className="text-[11px] font-mono text-text-muted">Confidence: {f.confidence}</span>
                               </div>
                               <p className="text-caption text-text-secondary">{f.evidence.summary}</p>
                               {f.evidence.snippet && (
@@ -603,7 +603,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                             </div>
 
                             {/* Recommendation */}
-                            <div className="p-3 rounded bg-emerald-500/5 border border-emerald-500/20 text-caption text-emerald-800 dark:text-emerald-300">
+                            <div className="p-3 rounded bg-success-soft border border-success-border text-caption text-success-text">
                               <span className="font-semibold">Recommendation: </span>
                               <span>{f.recommendation}</span>
                             </div>
@@ -622,7 +622,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {/* File List */}
               <div className="p-3 rounded-md bg-surface border border-border space-y-2 md:col-span-1">
-                <h4 className="text-caption font-mono uppercase text-text-muted font-bold mb-2">
+                <h4 className="text-caption font-mono uppercase text-text-muted font-semibold mb-2">
                   Files Changed ({review.changedFiles.length})
                 </h4>
                 <div className="space-y-1 max-h-[500px] overflow-y-auto">
@@ -637,7 +637,7 @@ export const PullRequestReviewTab: React.FC<PullRequestReviewTabProps> = ({
                       }`}
                     >
                       <span className="truncate">{file.filePath}</span>
-                      <span className="text-[10px] text-emerald-600 flex-shrink-0">+{file.additions}</span>
+                      <span className="text-[11px] text-success-text flex-shrink-0">+{file.additions}</span>
                     </button>
                   ))}
                 </div>

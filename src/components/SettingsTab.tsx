@@ -1,21 +1,26 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
-  Shield,
-  Key,
-  Cpu,
-  GitPullRequest,
-  Zap,
+  Bell,
   CheckCircle2,
-  AlertTriangle,
-  RefreshCw,
-  Terminal,
+  Cpu,
   Database,
+  GitPullRequest,
+  Github,
+  Key,
   Lock,
-  ExternalLink,
-  Info,
+  LogOut,
+  RefreshCw,
+  Shield,
+  Sliders,
+  Terminal,
+  User,
+  Zap,
 } from 'lucide-react';
+import { useSession } from '@/lib/auth/useSession';
+import { Badge, Button, InlineAlert } from './ui/Primitives';
 
 interface HealthData {
   status: 'healthy' | 'degraded' | 'unhealthy';
@@ -37,6 +42,14 @@ interface HealthData {
       configured: boolean;
       signatureVerification: string;
     };
+    database?: {
+      configured: boolean;
+      mode: string;
+    };
+    redis?: {
+      configured: boolean;
+      mode: string;
+    };
     vectorStore: {
       isLoaded: boolean;
       cachedRepositories: number;
@@ -48,11 +61,44 @@ interface HealthData {
   };
 }
 
+interface WorkspacePreferences {
+  defaultRepo: string;
+  autoPollWebhooks: boolean;
+  notifyCriticalSecurity: boolean;
+  notifyFailedJobs: boolean;
+  requireDiffConfirm: boolean;
+}
+
+const PREF_STORAGE_KEY = 'devpulse_workspace_prefs_v1';
+
+const DEFAULT_PREFS: WorkspacePreferences = {
+  defaultRepo: 'Gopalkrishna10845445/devpulse-ai',
+  autoPollWebhooks: true,
+  notifyCriticalSecurity: true,
+  notifyFailedJobs: true,
+  requireDiffConfirm: true,
+};
+
 export const SettingsTab: React.FC = () => {
+  const { user, authenticated, loading: sessionLoading, logout } = useSession();
   const [health, setHealth] = useState<HealthData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+
+  const [prefs, setPrefs] = useState<WorkspacePreferences>(DEFAULT_PREFS);
+  const [prefsSaved, setPrefsSaved] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PREF_STORAGE_KEY);
+      if (raw) {
+        setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(raw) });
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const fetchHealthStatus = async () => {
     setIsLoading(true);
@@ -64,7 +110,7 @@ export const SettingsTab: React.FC = () => {
       setHealth(data);
       setLastRefreshed(new Date());
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch live health metrics.');
+      setError(err?.message || 'Failed to fetch live health metrics.');
     } finally {
       setIsLoading(false);
     }
@@ -73,6 +119,17 @@ export const SettingsTab: React.FC = () => {
   useEffect(() => {
     fetchHealthStatus();
   }, []);
+
+  const handleSavePrefs = (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      window.localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(prefs));
+      setPrefsSaved(true);
+      setTimeout(() => setPrefsSaved(false), 2500);
+    } catch {
+      setError('Unable to persist workspace preferences in browser storage.');
+    }
+  };
 
   const formatUptime = (seconds: number) => {
     const hrs = Math.floor(seconds / 3600);
@@ -88,258 +145,374 @@ export const SettingsTab: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h2 className="text-heading-md font-semibold text-text-primary">Settings & System Status</h2>
-          <p className="text-body-sm text-text-muted mt-1">
-            Authoritative status of GitHub integrations, AI providers, security guardrails, and indexing parameters.
+          <h1 className="text-heading-xl text-text-primary">Settings &amp; System Configuration</h1>
+          <p className="text-body-sm text-text-secondary mt-1">
+            Manage account session, workspace defaults, GitHub integrations, notification signals, and agent safety boundaries.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {lastRefreshed && (
             <span className="text-caption font-mono text-text-muted hidden sm:inline">
-              Refreshed: {lastRefreshed.toLocaleTimeString()}
+              Checked {lastRefreshed.toLocaleTimeString()}
             </span>
           )}
-          <button
+          <Button
+            variant="outline"
+            size="md"
             onClick={fetchHealthStatus}
-            disabled={isLoading}
-            className="px-3 py-1.5 rounded-md border border-border bg-surface text-body-sm font-medium text-text-primary hover:bg-surface-alt transition-colors flex items-center gap-2"
+            isLoading={isLoading}
+            leftIcon={!isLoading ? <RefreshCw size={14} /> : undefined}
           >
-            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
-            <span>Check Status</span>
-          </button>
+            Refresh probes
+          </Button>
         </div>
       </div>
 
-      {error && (
-        <div className="p-4 rounded-md bg-red-500/10 border border-red-500/30 text-body-sm text-red-600 flex items-start gap-2.5">
-          <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
+      {prefsSaved && (
+        <InlineAlert tone="success" message="Workspace preferences saved locally." />
       )}
 
-      {/* Grid: Status Cards */}
+      {/* Account & Profile Section */}
+      <section className="p-5 rounded-lg bg-surface border border-border space-y-4">
+        <div className="flex items-center justify-between border-b border-border pb-3">
+          <div className="flex items-center gap-2">
+            <User size={16} className="text-primary" aria-hidden="true" />
+            <h3 className="text-heading-sm text-text-primary">Profile &amp; Authentication</h3>
+          </div>
+          {authenticated ? (
+            <Badge tone="success">Session active</Badge>
+          ) : (
+            <Badge tone="neutral">Unauthenticated</Badge>
+          )}
+        </div>
+
+        {sessionLoading ? (
+          <p className="text-body-sm text-text-muted">Checking active session...</p>
+        ) : authenticated && user ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full bg-surface-alt border border-border flex items-center justify-center overflow-hidden flex-shrink-0">
+                {user.avatarUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.displayName || user.githubLogin}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="font-mono font-semibold text-body-md text-text-primary">
+                    {((user.displayName || user.githubLogin || 'U')[0] || 'U').toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-body-md font-semibold text-text-primary">
+                  {user.displayName || user.githubLogin}
+                </p>
+                <p className="text-caption font-mono text-text-muted">
+                  @{user.githubLogin} {user.email ? `· ${user.email}` : ''} · Role {user.role}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-caption font-medium text-text-primary hover:bg-surface-alt transition-colors"
+              >
+                Auth details
+              </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={logout}
+                leftIcon={<LogOut size={13} />}
+              >
+                Sign out
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-body-sm text-text-secondary">
+              Connect a GitHub account via OAuth 2.0 to access private repositories and personalized repository listings.
+            </p>
+            <a
+              href="/api/auth/github"
+              className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-white hover:bg-primary-hover text-body-sm font-medium transition-colors flex-shrink-0"
+            >
+              <Github size={15} />
+              <span>Sign in with GitHub</span>
+            </a>
+          </div>
+        )}
+      </section>
+
+      {/* Workspace & Notification Preferences */}
+      <form onSubmit={handleSavePrefs} className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section className="p-5 rounded-lg bg-surface border border-border space-y-4">
+          <div className="flex items-center gap-2 border-b border-border pb-3">
+            <Sliders size={16} className="text-primary" aria-hidden="true" />
+            <h3 className="text-heading-sm text-text-primary">Workspace Preferences</h3>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="pref-default-repo" className="block text-caption font-medium text-text-secondary mb-1.5">
+                Default workspace repository
+              </label>
+              <input
+                id="pref-default-repo"
+                type="text"
+                value={prefs.defaultRepo}
+                onChange={(e) => setPrefs((p) => ({ ...p, defaultRepo: e.target.value }))}
+                className="w-full h-9 px-3 rounded-md bg-surface-alt border border-border text-caption font-mono text-text-primary focus:border-primary"
+              />
+            </div>
+
+            <label className="flex items-start gap-2.5 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={prefs.requireDiffConfirm}
+                onChange={(e) => setPrefs((p) => ({ ...p, requireDiffConfirm: e.target.checked }))}
+                className="mt-1 rounded border-border text-primary"
+              />
+              <span className="text-body-sm text-text-secondary">
+                Require explicit diff hash verification checkbox before applying AI code patches.
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section className="p-5 rounded-lg bg-surface border border-border space-y-4">
+          <div className="flex items-center gap-2 border-b border-border pb-3">
+            <Bell size={16} className="text-primary" aria-hidden="true" />
+            <h3 className="text-heading-sm text-text-primary">Notifications &amp; Polling</h3>
+          </div>
+
+          <div className="space-y-3">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefs.autoPollWebhooks}
+                onChange={(e) => setPrefs((p) => ({ ...p, autoPollWebhooks: e.target.checked }))}
+                className="mt-1 rounded border-border text-primary"
+              />
+              <span className="text-body-sm text-text-secondary">
+                Auto-refresh webhook delivery stream when Events tab is visible.
+              </span>
+            </label>
+
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefs.notifyCriticalSecurity}
+                onChange={(e) => setPrefs((p) => ({ ...p, notifyCriticalSecurity: e.target.checked }))}
+                className="mt-1 rounded border-border text-primary"
+              />
+              <span className="text-body-sm text-text-secondary">
+                Highlight critical &amp; high security findings in TopBar system signals.
+              </span>
+            </label>
+
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={prefs.notifyFailedJobs}
+                onChange={(e) => setPrefs((p) => ({ ...p, notifyFailedJobs: e.target.checked }))}
+                className="mt-1 rounded border-border text-primary"
+              />
+              <span className="text-body-sm text-text-secondary">
+                Flag failed BullMQ / webhook pipeline jobs for manual retry.
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <div className="md:col-span-2 flex justify-end">
+          <Button type="submit" variant="primary" size="md">
+            Save workspace preferences
+          </Button>
+        </div>
+      </form>
+
+      {/* Live Integrations & System Infrastructure */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Card 1: GitHub API Integration */}
-        <div className="p-5 rounded-md bg-surface border border-border space-y-4">
+        <div className="p-5 rounded-lg bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2.5">
-              <Key size={16} className="text-text-primary" />
-              <h3 className="text-body-sm font-semibold text-text-primary">GitHub REST API Integration</h3>
+            <div className="flex items-center gap-2">
+              <Key size={15} className="text-text-primary" aria-hidden="true" />
+              <h3 className="text-heading-sm text-text-primary">GitHub REST API</h3>
             </div>
             {health?.dependencies.githubApi.configured ? (
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-green-500/10 text-semantic-green border border-green-500/20 flex items-center gap-1">
-                <CheckCircle2 size={12} />
-                <span>Authenticated</span>
-              </span>
+              <Badge tone="success">Authenticated</Badge>
             ) : (
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-amber-500/10 text-semantic-amber border border-amber-500/20 flex items-center gap-1">
-                <AlertTriangle size={12} />
-                <span>Unauthenticated</span>
-              </span>
+              <Badge tone="warning">Public quota</Badge>
             )}
           </div>
 
-          <div className="space-y-2.5 text-body-sm">
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Rate Limit Mode:</span>
+          <div className="space-y-2 text-body-sm">
+            <div className="flex justify-between py-1 border-b border-border/60">
+              <span className="text-text-secondary">Rate limit tier</span>
               <span className="font-mono text-text-primary">
                 {health?.dependencies.githubApi.mode || 'Detecting...'}
               </span>
             </div>
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Token Scope:</span>
-              <span className="font-mono text-text-primary">public_repo (Read-only)</span>
-            </div>
             <div className="flex justify-between py-1">
-              <span className="text-text-secondary">Environment Variable:</span>
-              <span className="font-mono text-text-muted">GITHUB_TOKEN in .env.local</span>
+              <span className="text-text-secondary">Server env key</span>
+              <span className="font-mono text-text-muted">GITHUB_TOKEN</span>
             </div>
           </div>
         </div>
 
-        {/* Card 2: AI Provider & Grounding */}
-        <div className="p-5 rounded-md bg-surface border border-border space-y-4">
+        <div className="p-5 rounded-lg bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2.5">
-              <Cpu size={16} className="text-text-primary" />
-              <h3 className="text-body-sm font-semibold text-text-primary">AI Provider & Codebase Grounding</h3>
+            <div className="flex items-center gap-2">
+              <Cpu size={15} className="text-text-primary" aria-hidden="true" />
+              <h3 className="text-heading-sm text-text-primary">AI Engine &amp; Grounding</h3>
             </div>
             {health?.dependencies.aiEngine.configured ? (
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-green-500/10 text-semantic-green border border-green-500/20 flex items-center gap-1">
-                <CheckCircle2 size={12} />
-                <span>Live Model</span>
-              </span>
+              <Badge tone="success">Live model</Badge>
             ) : (
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-alt text-text-secondary border border-border flex items-center gap-1">
-                <Info size={12} />
-                <span>Deterministic Fallback</span>
-              </span>
+              <Badge tone="neutral">Deterministic baseline</Badge>
             )}
           </div>
 
-          <div className="space-y-2.5 text-body-sm">
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Active Engine:</span>
-              <span className="font-mono text-text-primary uppercase">
-                {health?.dependencies.aiEngine.provider || 'Deterministic Synthesizer'}
+          <div className="space-y-2 text-body-sm">
+            <div className="flex justify-between py-1 border-b border-border/60">
+              <span className="text-text-secondary">Active provider</span>
+              <span className="font-mono text-text-primary">
+                {health?.dependencies.aiEngine.provider || 'deterministic-fallback'}
               </span>
             </div>
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Grounding Enforcement:</span>
-              <span className="font-mono text-semantic-green">100% Verified Citations</span>
-            </div>
             <div className="flex justify-between py-1">
-              <span className="text-text-secondary">Supported Keys:</span>
-              <span className="font-mono text-text-muted">GEMINI_API_KEY / OPENAI_API_KEY</span>
+              <span className="text-text-secondary">Citation verification</span>
+              <span className="font-mono text-semantic-green">Enforced</span>
             </div>
           </div>
         </div>
 
-        {/* Card 3: Webhook Verification & Background Jobs */}
-        <div className="p-5 rounded-md bg-surface border border-border space-y-4">
+        <div className="p-5 rounded-lg bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2.5">
-              <Zap size={16} className="text-text-primary" />
-              <h3 className="text-body-sm font-semibold text-text-primary">GitHub Webhooks & Events</h3>
+            <div className="flex items-center gap-2">
+              <Zap size={15} className="text-text-primary" aria-hidden="true" />
+              <h3 className="text-heading-sm text-text-primary">Webhooks &amp; Queue</h3>
             </div>
             {health?.dependencies.webhooks.configured ? (
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-green-500/10 text-semantic-green border border-green-500/20 flex items-center gap-1">
-                <CheckCircle2 size={12} />
-                <span>HMAC-SHA256 Enforced</span>
-              </span>
+              <Badge tone="success">HMAC-SHA256</Badge>
             ) : (
-              <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-alt text-text-secondary border border-border flex items-center gap-1">
-                <span>Secret Unconfigured</span>
-              </span>
+              <Badge tone="neutral">Secret unset</Badge>
             )}
           </div>
 
-          <div className="space-y-2.5 text-body-sm">
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Replay Protection:</span>
-              <span className="font-mono text-semantic-green">X-GitHub-Delivery Dedupe</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Active / Queued Jobs:</span>
+          <div className="space-y-2 text-body-sm">
+            <div className="flex justify-between py-1 border-b border-border/60">
+              <span className="text-text-secondary">Redis / BullMQ</span>
               <span className="font-mono text-text-primary">
-                {health?.dependencies.jobManager.activeJobs ?? 0}
+                {health?.dependencies.redis?.mode || 'in-memory-fallback'}
               </span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-text-secondary">Processed Deliveries:</span>
-              <span className="font-mono text-text-primary">
+              <span className="text-text-secondary">Pipeline jobs</span>
+              <span className="font-mono text-text-primary tabular-nums">
+                {health?.dependencies.jobManager.activeJobs ?? 0} active ·{' '}
                 {health?.dependencies.jobManager.totalCompletedJobs ?? 0} completed
               </span>
             </div>
           </div>
         </div>
 
-        {/* Card 4: Repository Ingestion & Vector Store */}
-        <div className="p-5 rounded-md bg-surface border border-border space-y-4">
+        <div className="p-5 rounded-lg bg-surface border border-border space-y-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2.5">
-              <Database size={16} className="text-text-primary" />
-              <h3 className="text-body-sm font-semibold text-text-primary">Repository Ingestion & Indexing</h3>
+            <div className="flex items-center gap-2">
+              <Database size={15} className="text-text-primary" aria-hidden="true" />
+              <h3 className="text-heading-sm text-text-primary">Database &amp; Vector Index</h3>
             </div>
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-green-500/10 text-semantic-green border border-green-500/20 flex items-center gap-1">
-              <CheckCircle2 size={12} />
-              <span>Ready</span>
-            </span>
+            <Badge tone="success">
+              {health?.dependencies.database?.configured ? 'PostgreSQL + pgvector' : 'In-memory fallback'}
+            </Badge>
           </div>
 
-          <div className="space-y-2.5 text-body-sm">
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Max File Traversal:</span>
-              <span className="font-mono text-text-primary">2,000 files / repo</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-border/50">
-              <span className="text-text-secondary">Max Single File Size:</span>
-              <span className="font-mono text-text-primary">256 KB</span>
+          <div className="space-y-2 text-body-sm">
+            <div className="flex justify-between py-1 border-b border-border/60">
+              <span className="text-text-secondary">Traversal bounds</span>
+              <span className="font-mono text-text-primary">2,000 files · 256 KB max</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-text-secondary">Supported AST Parsers:</span>
+              <span className="text-text-secondary">AST languages</span>
               <span className="font-mono text-text-primary">TS, JS, Python, Go</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Safety & Guardrails Section */}
-      <div className="p-5 rounded-md bg-surface border border-border space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-border pb-3">
-          <Shield size={18} className="text-text-primary" />
+      {/* Security Guardrails */}
+      <section className="p-5 rounded-lg bg-surface border border-border space-y-4">
+        <div className="flex items-center gap-2 border-b border-border pb-3">
+          <Shield size={16} className="text-primary" aria-hidden="true" />
           <div>
-            <h3 className="text-heading-sm font-semibold text-text-primary">DevPilot Agent Safety Guardrails</h3>
-            <p className="text-caption text-text-muted">Enforced at runtime across all ReAct planning loops and tool executions.</p>
+            <h3 className="text-heading-sm text-text-primary">Security &amp; Agent Guardrails</h3>
+            <p className="text-caption text-text-muted">
+              Enforced across all ReAct planning loops, API route handlers, and RAG retrieval pipelines.
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="p-3.5 rounded-md bg-surface-alt border border-border space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold text-text-primary">Read-Only Default</span>
-              <Lock size={13} className="text-semantic-green" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[
+            {
+              title: 'Read-only default',
+              desc: 'Write operations require human confirmation.',
+              icon: <Lock size={13} className="text-semantic-green" />,
+            },
+            {
+              title: 'Execution budget',
+              desc: 'Max 8 steps, 10 tool calls, 30s timeout.',
+              icon: <Terminal size={13} className="text-text-secondary" />,
+            },
+            {
+              title: 'Stale SHA guard',
+              desc: 'Invalidates patches if base commit advances.',
+              icon: <GitPullRequest size={13} className="text-text-secondary" />,
+            },
+            {
+              title: 'Secret redaction',
+              desc: 'Zero-leak masking across logs and responses.',
+              icon: <Lock size={13} className="text-semantic-green" />,
+            },
+            {
+              title: 'Prompt fencing',
+              desc: 'Untrusted repository text isolated via XML boundaries.',
+              icon: <Shield size={13} className="text-semantic-green" />,
+            },
+            {
+              title: 'Command allowlist',
+              desc: 'Restricted to validation commands (tsc, vitest, lint).',
+              icon: <CheckCircle2 size={13} className="text-text-secondary" />,
+            },
+          ].map((item) => (
+            <div
+              key={item.title}
+              className="p-3.5 rounded-md bg-surface-alt border border-border space-y-1"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-caption font-semibold text-text-primary">{item.title}</span>
+                {item.icon}
+              </div>
+              <p className="text-caption text-text-muted">{item.desc}</p>
             </div>
-            <p className="text-caption text-text-muted">Write operations require explicit human approval gates.</p>
-          </div>
-
-          <div className="p-3.5 rounded-md bg-surface-alt border border-border space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold text-text-primary">Execution Bounds</span>
-              <Terminal size={13} className="text-text-secondary" />
-            </div>
-            <p className="text-caption text-text-muted">Max 8 steps, 10 tool calls, and 30s timeout per session.</p>
-          </div>
-
-          <div className="p-3.5 rounded-md bg-surface-alt border border-border space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold text-text-primary">Stale SHA Protection</span>
-              <GitPullRequest size={13} className="text-text-secondary" />
-            </div>
-            <p className="text-caption text-text-muted">Invalidates pending proposals if base commit SHA advances.</p>
-          </div>
-
-          <div className="p-3.5 rounded-md bg-surface-alt border border-border space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold text-text-primary">Secret Redaction</span>
-              <Lock size={13} className="text-semantic-green" />
-            </div>
-            <p className="text-caption text-text-muted">Zero-leak masking ([REDACTED_SECRET]) across all logs and prompts.</p>
-          </div>
-
-          <div className="p-3.5 rounded-md bg-surface-alt border border-border space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold text-text-primary">Prompt Injection Defense</span>
-              <Shield size={13} className="text-semantic-green" />
-            </div>
-            <p className="text-caption text-text-muted">Strict XML boundary framing and regex attack screening.</p>
-          </div>
-
-          <div className="p-3.5 rounded-md bg-surface-alt border border-border space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold text-text-primary">Command Allowlist</span>
-              <Terminal size={13} className="text-text-secondary" />
-            </div>
-            <p className="text-caption text-text-muted">Restricted strictly to safe validation commands (tsc, vitest, lint).</p>
-          </div>
+          ))}
         </div>
-      </div>
+      </section>
 
-      {/* Application Metadata & System Info */}
-      <div className="p-5 rounded-md bg-surface border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-body-sm">
-        <div className="space-y-1">
-          <span className="font-semibold text-text-primary">DevPilot Platform</span>
-          <span className="text-text-muted block text-caption">
-            AI-powered Developer & Codebase Intelligence Platform • v1.0.0 (Production)
-          </span>
-        </div>
-        <div className="flex items-center gap-4 text-caption font-mono text-text-muted">
-          <span>Uptime: {health ? formatUptime(health.uptimeSeconds) : '—'}</span>
-          <span>•</span>
-          <span>Node.js: v20+</span>
-          <span>•</span>
-          <span>Port: :3005</span>
-        </div>
+      {/* Footer Runtime Strip */}
+      <div className="p-4 rounded-lg bg-surface border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-caption font-mono text-text-muted">
+        <span>
+          {health?.service || 'devpulse-ai'} v{health?.version || '1.0.0'} ·{' '}
+          {health?.environment || 'development'}
+        </span>
+        <span>Uptime: {health ? formatUptime(health.uptimeSeconds) : '—'}</span>
       </div>
     </div>
   );

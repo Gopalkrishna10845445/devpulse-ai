@@ -66,8 +66,8 @@ Key Strengths: ${report.keyTakeaways.strengths.join('; ')}`;
               <p className="text-caption text-text-muted">{report.targetRole}</p>
             </div>
             <div className="text-right">
-              <span className="text-2xl font-mono font-bold text-text-primary">{report.overallScore}/100</span>
-              <p className="text-[10px] font-mono text-text-muted uppercase">Overall rating</p>
+              <span className="text-2xl font-mono font-semibold text-text-primary">{report.overallScore}/100</span>
+              <p className="text-[11px] font-mono text-text-muted uppercase">Overall rating</p>
             </div>
           </div>
 

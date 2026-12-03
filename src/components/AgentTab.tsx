@@ -1,18 +1,7 @@
-/**
- * Phase 10 — DevPilot Autonomous Developer Agent Interface
- *
- * Provides a controlled, observable developer agent interface with:
- * - Activity timeline showing bounded state transitions
- * - Grounded multi-section response viewer (FACT / INFERENCE / RECOMMENDATION / ACTION)
- * - Interactive citations and evidence inspector
- * - Human-in-the-loop patch approval and diff review modal
- */
-
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  AgentActivityStep,
   AgentMode,
   AgentProposedAction,
   AgentResponse,
@@ -20,32 +9,24 @@ import {
 } from '@/lib/agent/types';
 import { normalizeErrorMessage } from '@/lib/errorUtils';
 import {
-  AlertCircle,
-  AlertTriangle,
   Bot,
-  Check,
-  CheckCircle2,
-  ChevronRight,
   Clock,
   Code2,
   Cpu,
   FileCode2,
   FolderGit2,
-  GitBranch,
   GitCommit,
-  GitPullRequest,
   Layers,
   Lock,
   Play,
-  RefreshCw,
   Search,
   Shield,
-  Sparkles,
-  Terminal,
   ThumbsDown,
   ThumbsUp,
-  XCircle,
+  AlertTriangle,
 } from 'lucide-react';
+import { Badge, BadgeTone, Button, InlineAlert } from './ui/Primitives';
+import { DiffViewer } from './DiffViewer';
 
 interface AgentTabProps {
   initialRepoFullName?: string;
@@ -95,26 +76,25 @@ export const AgentTab: React.FC<AgentTabProps> = ({
   const [agentResponse, setAgentResponse] = useState<AgentResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Synchronize when switching repositories
-  React.useEffect(() => {
-    setRepositoryId(initialRepoFullName);
-    setAgentResponse(null);
-    setErrorMessage(null);
-  }, [initialRepoFullName]);
-
-  // Approval state
   const [approvingActionId, setApprovingActionId] = useState<string | null>(null);
   const [approvalFeedback, setApprovalFeedback] = useState<{
     success: boolean;
     message: string;
   } | null>(null);
 
+  useEffect(() => {
+    setRepositoryId(initialRepoFullName);
+    setAgentResponse(null);
+    setErrorMessage(null);
+    setApprovalFeedback(null);
+  }, [initialRepoFullName]);
+
   const handleRunAgent = async (overridePrompt?: string, overrideMode?: AgentMode) => {
     const promptToRun = overridePrompt !== undefined ? overridePrompt : userMessage;
     const modeToRun = overrideMode !== undefined ? overrideMode : activeMode;
 
     if (!repositoryId.trim() || !promptToRun.trim()) {
-      setErrorMessage('Please provide both repository and a message.');
+      setErrorMessage('Please provide both a target repository and an engineering request.');
       return;
     }
 
@@ -172,7 +152,6 @@ export const AgentTab: React.FC<AgentTabProps> = ({
       const data = await res.json();
       if (res.ok && data.success) {
         setApprovalFeedback({ success: true, message: data.message });
-        // Update local response action status
         setAgentResponse({
           ...agentResponse,
           approvalRequired: false,
@@ -183,255 +162,262 @@ export const AgentTab: React.FC<AgentTabProps> = ({
       } else {
         setApprovalFeedback({
           success: false,
-          message: data.error || data.message || 'Approval execution failed.',
+          message: normalizeErrorMessage(data?.error || data?.message, 'Approval execution failed.'),
         });
       }
     } catch (err: any) {
-      setApprovalFeedback({ success: false, message: err.message || 'Network error during approval.' });
+      setApprovalFeedback({
+        success: false,
+        message: normalizeErrorMessage(err?.message, 'Network error during approval.'),
+      });
     } finally {
       setApprovingActionId(null);
     }
   };
 
-  const getTrustBadgeStyle = (level: ResponseTrustLevel) => {
+  const getTrustTone = (level: ResponseTrustLevel): BadgeTone => {
     switch (level) {
       case 'FACT':
-        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+        return 'success';
       case 'INFERENCE':
-        return 'bg-blue-500/10 text-blue-400 border-blue-500/30';
+        return 'info';
       case 'RECOMMENDATION':
-        return 'bg-purple-500/10 text-purple-400 border-purple-500/30';
+        return 'primary';
       case 'ACTION':
-        return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+        return 'warning';
       case 'REQUIRES_APPROVAL':
-        return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+        return 'danger';
       default:
-        return 'bg-surface-alt text-text-muted border-border';
+        return 'neutral';
     }
   };
 
-  const getStateBadgeStyle = (state: string) => {
+  const getStateTone = (state: string): BadgeTone => {
     switch (state) {
       case 'completed':
-        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+        return 'success';
       case 'awaiting_approval':
-        return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+        return 'warning';
       case 'blocked':
       case 'failed':
-        return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+        return 'danger';
       default:
-        return 'bg-blue-500/10 text-blue-400 border-blue-500/30';
+        return 'info';
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="p-6 rounded-lg bg-surface border border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Bot className="text-primary" size={22} />
-            <h1 className="text-heading-lg text-text-primary">DevPilot Autonomous Agent</h1>
-            <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-primary/10 text-primary border border-primary/20">
-              Phase 10 — Controlled Autonomy
-            </span>
+      <section className="p-5 rounded-lg bg-surface border border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Bot className="text-primary" size={20} aria-hidden="true" />
+            <h2 className="text-heading-lg text-text-primary">DevPilot Autonomous Agent</h2>
+            <Badge tone="primary">7-Mode ReAct</Badge>
           </div>
-          <p className="text-body-sm text-text-muted">
-            Orchestrates codebase intelligence, security scanning, engineering telemetry, and grounded RAG into an observable developer workflow.
+          <p className="text-body-sm text-text-secondary max-w-2xl">
+            Orchestrates AST symbol inspection, security scanning, engineering telemetry, and grounded RAG into a trace-logged workflow.
           </p>
         </div>
 
-        {/* Read-Only Safety Pill */}
-        <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-surface-alt border border-border text-xs text-text-muted">
-          <Lock size={14} className="text-emerald-400" />
-          <span>Default: <strong>Read-Only Guardrails</strong> (Writes require human approval)</span>
+        <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-surface-alt border border-border text-caption text-text-secondary flex-shrink-0">
+          <Lock size={14} className="text-semantic-green" aria-hidden="true" />
+          <span>Read-only by default · Writes require approval</span>
         </div>
-      </div>
+      </section>
 
-      {/* Target Repository & Prompt Controls */}
-      <div className="p-5 rounded-lg bg-surface border border-border space-y-4">
+      {/* Controls */}
+      <section className="p-5 rounded-lg bg-surface border border-border space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="md:col-span-2">
-            <label className="block text-body-xs text-text-muted mb-1 font-medium">Target Repository</label>
+            <label htmlFor="agent-repo-input" className="block text-caption text-text-secondary mb-1.5 font-medium">
+              Target repository
+            </label>
             <div className="relative">
-              <FolderGit2 size={16} className="absolute left-3 top-2.5 text-text-muted" />
+              <FolderGit2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden="true" />
               <input
+                id="agent-repo-input"
                 type="text"
                 value={repositoryId}
                 onChange={(e) => setRepositoryId(e.target.value)}
                 placeholder="owner/repo"
-                className="w-full pl-9 pr-3 py-1.5 text-body-sm rounded-md bg-surface-alt border border-border text-text-primary focus:outline-none focus:border-primary"
+                className="w-full h-9 pl-9 pr-3 text-body-sm font-mono rounded-md bg-surface-alt border border-border text-text-primary focus:border-primary"
               />
             </div>
           </div>
+
           <div>
-            <label className="block text-body-xs text-text-muted mb-1 font-medium">Commit / Branch</label>
+            <label htmlFor="agent-commit-input" className="block text-caption text-text-secondary mb-1.5 font-medium">
+              Branch or commit SHA
+            </label>
             <div className="relative">
-              <GitCommit size={16} className="absolute left-3 top-2.5 text-text-muted" />
+              <GitCommit size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden="true" />
               <input
+                id="agent-commit-input"
                 type="text"
                 value={commitSha}
                 onChange={(e) => setCommitSha(e.target.value)}
-                placeholder="main or commit SHA"
-                className="w-full pl-9 pr-3 py-1.5 text-body-sm rounded-md bg-surface-alt border border-border text-text-primary focus:outline-none focus:border-primary"
+                placeholder="main"
+                className="w-full h-9 pl-9 pr-3 text-body-sm font-mono rounded-md bg-surface-alt border border-border text-text-primary focus:border-primary"
               />
             </div>
           </div>
         </div>
 
-        {/* Workflow Presets */}
-        <div>
-          <label className="block text-body-xs text-text-muted mb-1.5 font-medium">Preset Workflows</label>
+        {/* Presets */}
+        <div className="space-y-1.5">
+          <span className="block text-caption text-text-secondary font-medium">Workflow presets</span>
           <div className="flex flex-wrap gap-2">
-            {PRESET_WORKFLOWS.map((p) => (
-              <button
-                key={p.label}
-                onClick={() => {
-                  setUserMessage(p.prompt);
-                  setActiveMode(p.mode);
-                  handleRunAgent(p.prompt, p.mode);
-                }}
-                disabled={isRunning}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface-alt hover:bg-surface-alt/80 border border-border hover:border-primary/40 text-xs text-text-secondary transition-all disabled:opacity-50"
-              >
-                {p.icon}
-                <span>{p.label}</span>
-              </button>
-            ))}
+            {PRESET_WORKFLOWS.map((p) => {
+              const isSelected = activeMode === p.mode;
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => {
+                    setUserMessage(p.prompt);
+                    setActiveMode(p.mode);
+                    handleRunAgent(p.prompt, p.mode);
+                  }}
+                  disabled={isRunning}
+                  className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md border text-caption font-medium transition-colors disabled:opacity-45 cursor-pointer ${
+                    isSelected
+                      ? 'bg-primary-soft text-primary-ink border-primary-border'
+                      : 'bg-surface-alt hover:bg-surface-hover border-border text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {p.icon}
+                  <span>{p.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Message Input Box */}
-        <div>
-          <label className="block text-body-xs text-text-muted mb-1 font-medium">Developer Request</label>
-          <div className="flex gap-2">
+        {/* Request Form */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isRunning) handleRunAgent();
+          }}
+          className="space-y-1.5"
+        >
+          <label htmlFor="agent-prompt-input" className="block text-caption text-text-secondary font-medium">
+            Engineering request
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
+              id="agent-prompt-input"
               type="text"
               value={userMessage}
               onChange={(e) => setUserMessage(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && !isRunning && handleRunAgent()}
-              placeholder="e.g. Why is authentication failing? Or: Review PR #1"
-              className="flex-1 px-3 py-2 text-body-sm rounded-md bg-surface-alt border border-border text-text-primary focus:outline-none focus:border-primary"
+              placeholder="Ask how auth works, audit security patterns, or propose a fix"
+              className="flex-1 h-10 px-3 text-body-sm rounded-md bg-surface-alt border border-border text-text-primary focus:border-primary"
             />
-            <button
-              onClick={() => handleRunAgent()}
-              disabled={isRunning || !userMessage.trim()}
-              className="px-5 py-2 rounded-md bg-primary hover:bg-primary/90 text-white text-body-sm font-medium flex items-center gap-2 transition-all disabled:opacity-50"
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={isRunning}
+              disabled={!userMessage.trim()}
+              leftIcon={!isRunning ? <Play size={14} /> : undefined}
             >
-              {isRunning ? <RefreshCw size={16} className="animate-spin" /> : <Play size={16} />}
-              <span>{isRunning ? 'Running...' : 'Ask Agent'}</span>
-            </button>
+              {isRunning ? 'Running trace...' : 'Run agent'}
+            </Button>
           </div>
-        </div>
+        </form>
 
         {errorMessage && (
-          <div className="p-3 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
-            <AlertCircle size={16} />
-            <span>{errorMessage}</span>
-          </div>
+          <InlineAlert tone="error" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
         )}
-      </div>
+      </section>
 
-      {/* Main Results Display */}
+      {/* Results */}
       {agentResponse && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column (2 cols): Response Sections + Approval Gate */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Status & Mode Bar */}
-            <div className="p-4 rounded-lg bg-surface border border-border flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border ${getStateBadgeStyle(agentResponse.status)}`}>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Primary Response Column */}
+          <div className="lg:col-span-8 space-y-5">
+            <div className="px-4 py-3 rounded-lg bg-surface border border-border flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Badge tone={getStateTone(agentResponse.status)}>
                   {agentResponse.status.toUpperCase()}
-                </span>
-                <span className="text-xs text-text-muted">
-                  Mode: <strong className="text-text-primary">{agentResponse.mode}</strong>
+                </Badge>
+                <span className="text-caption text-text-secondary">
+                  Mode: <strong className="font-mono text-text-primary">{agentResponse.mode}</strong>
                 </span>
               </div>
-              <span className="text-xs text-text-muted font-mono">Trace: {agentResponse.traceId}</span>
+              <span className="text-caption text-text-muted font-mono">
+                Trace {agentResponse.traceId}
+              </span>
             </div>
 
-            {/* Human-in-the-Loop Approval Banner if Write Action is Proposed */}
+            {/* Human-in-the-Loop Approval Banner */}
             {agentResponse.approvalRequired && agentResponse.pendingAction && (
-              <div className="p-5 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-4">
+              <div className="p-5 rounded-lg bg-warning-soft border border-warning-border space-y-4">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="text-amber-400 shrink-0 mt-0.5" size={20} />
+                  <AlertTriangle className="text-warning-text shrink-0 mt-0.5" size={18} aria-hidden="true" />
                   <div>
-                    <h3 className="text-body-md font-semibold text-amber-300">
-                      Human Approval Required: {agentResponse.pendingAction.title}
+                    <h3 className="text-heading-sm text-text-primary">
+                      Approval required: {agentResponse.pendingAction.title}
                     </h3>
-                    <p className="text-xs text-amber-200/80 mt-1">
-                      The agent formulated a remediation patch. Write execution is paused until authorized.
+                    <p className="text-body-sm text-text-secondary mt-0.5">
+                      The agent generated a validated patch proposal. Execution remains paused until you approve or reject it.
                     </p>
                   </div>
                 </div>
 
-                <div className="p-3 rounded bg-surface/80 border border-border text-xs space-y-1 font-mono">
-                  <div>Target Repo: {agentResponse.pendingAction.targetRepository}</div>
-                  <div>Target Commit: {agentResponse.pendingAction.targetCommit}</div>
-                  <div>Affected Files: {agentResponse.pendingAction.affectedFiles.join(', ')}</div>
-                  <div>Diff Hash: {agentResponse.pendingAction.diffHash}</div>
+                <div className="p-3 rounded-md bg-surface border border-border text-caption font-mono text-text-secondary space-y-1">
+                  <div>Repository: <span className="text-text-primary">{agentResponse.pendingAction.targetRepository}</span></div>
+                  <div>Commit: <span className="text-text-primary">{agentResponse.pendingAction.targetCommit}</span></div>
+                  <div>Files: <span className="text-text-primary">{agentResponse.pendingAction.affectedFiles.join(', ')}</span></div>
+                  <div>Diff SHA-256: <span className="text-text-primary">{agentResponse.pendingAction.diffHash}</span></div>
                 </div>
 
                 {agentResponse.pendingAction.unifiedDiff && (
-                  <div className="rounded bg-black/60 p-3 text-xs font-mono overflow-x-auto border border-border/50 max-h-48">
-                    <pre className="text-text-secondary">{agentResponse.pendingAction.unifiedDiff}</pre>
-                  </div>
+                  <DiffViewer diff={agentResponse.pendingAction.unifiedDiff} />
                 )}
 
-                <div className="flex items-center gap-3 pt-2">
-                  <button
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    isLoading={approvingActionId === agentResponse.pendingAction.id}
                     onClick={() => handleApprovalDecision(agentResponse.pendingAction!, 'approve')}
-                    disabled={approvingActionId === agentResponse.pendingAction.id}
-                    className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium flex items-center gap-1.5 transition-all disabled:opacity-50"
+                    leftIcon={<ThumbsUp size={14} />}
                   >
-                    {approvingActionId === agentResponse.pendingAction.id ? (
-                      <RefreshCw size={14} className="animate-spin" />
-                    ) : (
-                      <ThumbsUp size={14} />
-                    )}
-                    <span>Approve & Apply Patch</span>
-                  </button>
-
-                  <button
+                    Approve &amp; apply patch
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    disabled={approvingActionId === agentResponse.pendingAction.id}
                     onClick={() => handleApprovalDecision(agentResponse.pendingAction!, 'reject')}
-                    disabled={approvingActionId === agentResponse.pendingAction.id}
-                    className="px-4 py-2 rounded-md bg-surface-alt hover:bg-surface-alt/80 border border-border text-rose-400 text-xs font-medium flex items-center gap-1.5 transition-all disabled:opacity-50"
+                    leftIcon={<ThumbsDown size={14} />}
                   >
-                    <ThumbsDown size={14} />
-                    <span>Reject Action</span>
-                  </button>
+                    Reject action
+                  </Button>
                 </div>
 
                 {approvalFeedback && (
-                  <div
-                    className={`p-2.5 rounded text-xs flex items-center gap-2 ${
-                      approvalFeedback.success
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
-                    }`}
-                  >
-                    {approvalFeedback.success ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-                    <span>{approvalFeedback.message}</span>
-                  </div>
+                  <InlineAlert
+                    tone={approvalFeedback.success ? 'success' : 'error'}
+                    message={approvalFeedback.message}
+                  />
                 )}
               </div>
             )}
 
-            {/* Structured Grounded Sections */}
+            {/* Grounded Sections */}
             <div className="space-y-4">
               {agentResponse.sections.map((section, idx) => (
-                <div key={idx} className="p-5 rounded-lg bg-surface border border-border space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`px-2 py-0.5 text-[11px] font-bold tracking-wider rounded border ${getTrustBadgeStyle(
-                          section.trustLevel
-                        )}`}
-                      >
-                        {section.trustLevel}
-                      </span>
-                      <h3 className="text-body-md font-semibold text-text-primary">{section.heading}</h3>
-                    </div>
+                <article
+                  key={idx}
+                  className="p-5 rounded-lg bg-surface border border-border space-y-3"
+                >
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <Badge tone={getTrustTone(section.trustLevel)}>{section.trustLevel}</Badge>
+                    <h3 className="text-heading-md text-text-primary">{section.heading}</h3>
                   </div>
 
                   <div className="text-body-sm text-text-secondary whitespace-pre-line leading-relaxed">
@@ -441,96 +427,101 @@ export const AgentTab: React.FC<AgentTabProps> = ({
                   {section.citations && section.citations.length > 0 && (
                     <div className="pt-2 flex flex-wrap gap-2">
                       {section.citations.map((c, i) => (
-                        <div
+                        <span
                           key={i}
-                          className="flex items-center gap-1 px-2 py-1 rounded bg-surface-alt border border-border text-[11px] font-mono text-primary"
+                          className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-surface-alt border border-border text-[11px] font-mono text-primary-ink"
                         >
-                          <FileCode2 size={12} />
+                          <FileCode2 size={12} aria-hidden="true" />
                           <span>
                             {c.filePath}
                             {c.startLine ? `:${c.startLine}-${c.endLine || c.startLine}` : ''}
                           </span>
-                        </div>
+                        </span>
                       ))}
                     </div>
                   )}
-                </div>
+                </article>
               ))}
             </div>
           </div>
 
-          {/* Right Column: Activity Timeline & Citations */}
-          <div className="space-y-6">
-            {/* Activity Timeline */}
+          {/* Right Column: Trace Timeline + Verified Citations */}
+          <aside className="lg:col-span-4 space-y-5">
             <div className="p-5 rounded-lg bg-surface border border-border space-y-4">
               <div className="flex items-center gap-2">
-                <Clock size={16} className="text-primary" />
-                <h3 className="text-body-md font-semibold text-text-primary">Agent Activity Timeline</h3>
+                <Clock size={15} className="text-primary" aria-hidden="true" />
+                <h3 className="text-heading-sm text-text-primary">Execution timeline</h3>
               </div>
 
-              <div className="relative pl-4 space-y-4 border-l border-border/60">
+              <div className="relative pl-4 space-y-4 border-l border-border">
                 {agentResponse.activityTimeline.map((step) => (
-                  <div key={step.stepIndex} className="relative group">
-                    {/* Timeline dot */}
-                    <div className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-primary/80 ring-4 ring-surface" />
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-text-primary">{step.label}</span>
-                        <span className="text-[10px] text-text-muted font-mono">{step.durationMs}ms</span>
-                      </div>
-                      <p className="text-[11px] text-text-muted mt-0.5">{step.summary}</p>
+                  <div key={step.stepIndex} className="relative">
+                    <div className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-primary ring-4 ring-surface" />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-caption font-semibold text-text-primary">{step.label}</span>
+                      <span className="text-[11px] text-text-muted font-mono tabular-nums">
+                        {step.durationMs}ms
+                      </span>
                     </div>
+                    <p className="text-caption text-text-secondary mt-0.5 leading-snug">{step.summary}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Citations & Verified Evidence */}
             <div className="p-5 rounded-lg bg-surface border border-border space-y-3">
-              <div className="flex items-center gap-2">
-                <FileCode2 size={16} className="text-emerald-400" />
-                <h3 className="text-body-md font-semibold text-text-primary">Verified Citations</h3>
-                <span className="text-xs px-1.5 py-0.5 rounded bg-surface-alt text-text-muted font-mono">
-                  {agentResponse.citations.length}
-                </span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <FileCode2 size={15} className="text-semantic-green" aria-hidden="true" />
+                  <h3 className="text-heading-sm text-text-primary">Verified citations</h3>
+                </div>
+                <Badge tone="neutral">{agentResponse.citations.length}</Badge>
               </div>
 
               {agentResponse.citations.length === 0 ? (
-                <p className="text-xs text-text-muted">No specific file citations referenced.</p>
+                <p className="text-caption text-text-muted">No file coordinates cited in this trace.</p>
               ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto">
+                <div className="space-y-2 max-h-64 overflow-y-auto thin-scrollbar">
                   {agentResponse.citations.map((c, i) => (
-                    <div key={i} className="p-2.5 rounded bg-surface-alt border border-border text-xs space-y-1">
-                      <div className="font-mono text-primary flex items-center justify-between">
-                        <span>{c.filePath}</span>
+                    <div
+                      key={i}
+                      className="p-2.5 rounded-md bg-surface-alt border border-border text-caption space-y-0.5"
+                    >
+                      <div className="font-mono text-primary-ink flex items-center justify-between gap-2">
+                        <span className="truncate">{c.filePath}</span>
                         {c.startLine && (
-                          <span className="text-[10px] text-text-muted">L{c.startLine}-{c.endLine || c.startLine}</span>
+                          <span className="text-[11px] text-text-muted flex-shrink-0">
+                            L{c.startLine}-{c.endLine || c.startLine}
+                          </span>
                         )}
                       </div>
-                      {c.symbol && <div className="text-[11px] text-text-muted">Symbol: {c.symbol}</div>}
+                      {c.symbol && <p className="text-[11px] text-text-muted">Symbol: {c.symbol}</p>}
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Execution Budget Summary */}
-            <div className="p-4 rounded-lg bg-surface border border-border text-xs text-text-muted space-y-1.5">
-              <div className="font-semibold text-text-primary mb-1">Execution Metrics</div>
-              <div className="flex justify-between">
-                <span>Duration:</span>
-                <span className="font-mono text-text-secondary">{agentResponse.executionSummary.totalDurationMs} ms</span>
+            <div className="p-4 rounded-lg bg-surface border border-border text-caption space-y-2">
+              <p className="font-semibold text-text-primary">Budget &amp; guardrails</p>
+              <div className="flex justify-between text-text-secondary">
+                <span>Duration</span>
+                <span className="font-mono text-text-primary tabular-nums">
+                  {agentResponse.executionSummary.totalDurationMs} ms
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span>Tool Calls:</span>
-                <span className="font-mono text-text-secondary">{agentResponse.executionSummary.toolCallsCount}</span>
+              <div className="flex justify-between text-text-secondary">
+                <span>Tool calls</span>
+                <span className="font-mono text-text-primary tabular-nums">
+                  {agentResponse.executionSummary.toolCallsCount}
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span>Safety Budget:</span>
-                <span className="font-mono text-emerald-400">PASSED</span>
+              <div className="flex justify-between text-text-secondary">
+                <span>Safety budget</span>
+                <span className="font-mono font-semibold text-semantic-green">PASSED</span>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
       )}
     </div>

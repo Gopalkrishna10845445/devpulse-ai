@@ -34,6 +34,8 @@ import { StatusBadge } from './StatusBadge';
 import { CodeFixProposalModal } from './CodeFixProposalModal';
 import { maskSecret } from '@/lib/security/redactor';
 import { normalizeErrorMessage } from '@/lib/errorUtils';
+import { getCachedRepositoryBundle, setCachedRepositoryBundle } from '@/lib/workspaceCache';
+import { InlineAlert } from './ui/Primitives';
 
 interface SecurityIntelligenceTabProps {
   initialRepoFullName?: string;
@@ -49,11 +51,13 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
   const [repoInput, setRepoInput] = useState(initialRepoFullName);
   const [isScanning, setIsScanning] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [report, setReport] = useState<SecurityHealthReport | null>(null);
+  const [report, setReport] = useState<SecurityHealthReport | null>(() => {
+    return getCachedRepositoryBundle(initialRepoFullName)?.security || null;
+  });
 
   React.useEffect(() => {
     setRepoInput(initialRepoFullName);
-    setReport(null);
+    setReport(getCachedRepositoryBundle(initialRepoFullName)?.security || null);
     setErrorMsg(null);
   }, [initialRepoFullName]);
 
@@ -100,10 +104,10 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
       if (res.ok && data.success) {
         setActiveProposal(data.proposal);
       } else {
-        alert(data.error || 'Failed to generate code fix.');
+        setErrorMsg(normalizeErrorMessage(data?.error, 'Failed to generate code fix.'));
       }
     } catch (err: any) {
-      alert(err.message || 'Error generating code fix.');
+      setErrorMsg(normalizeErrorMessage(err?.message, 'Error generating code fix.'));
     } finally {
       setIsGeneratingFix(false);
       setGeneratingFindingId(null);
@@ -178,6 +182,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
 
       if (res.ok && data.success) {
         setReport(data.report);
+        setCachedRepositoryBundle(repoInput.trim(), { security: data.report });
       } else {
         setErrorMsg(normalizeErrorMessage(data?.error, 'Failed to generate security health report.'));
       }
@@ -208,32 +213,32 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
     switch (sev) {
       case 'critical':
         return (
-          <span className="px-1.5 py-0.5 rounded bg-red-500/10 text-red-600 font-mono text-[10px] border border-red-500/20 font-semibold">
+          <span className="px-1.5 py-0.5 rounded bg-danger-soft text-danger-text font-mono text-[11px] border border-danger-border font-semibold">
             CRITICAL
           </span>
         );
       case 'high':
         return (
-          <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 font-mono text-[10px] border border-amber-500/20 font-semibold">
+          <span className="px-1.5 py-0.5 rounded bg-warning-soft text-warning-text font-mono text-[11px] border border-warning-border font-semibold">
             HIGH
           </span>
         );
       case 'medium':
         return (
-          <span className="px-1.5 py-0.5 rounded bg-yellow-500/10 text-yellow-600 font-mono text-[10px] border border-yellow-500/20">
+          <span className="px-1.5 py-0.5 rounded bg-warning-soft text-warning-text font-mono text-[11px] border border-warning-border">
             MEDIUM
           </span>
         );
       case 'low':
         return (
-          <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 font-mono text-[10px] border border-blue-500/20">
+          <span className="px-1.5 py-0.5 rounded bg-info-soft text-info-text font-mono text-[11px] border border-info-border">
             LOW
           </span>
         );
       case 'info':
       default:
         return (
-          <span className="px-1.5 py-0.5 rounded bg-surface-alt text-text-muted font-mono text-[10px] border border-border">
+          <span className="px-1.5 py-0.5 rounded bg-surface-alt text-text-muted font-mono text-[11px] border border-border">
             INFO
           </span>
         );
@@ -270,7 +275,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
             <button
               type="submit"
               disabled={isScanning || !repoInput.trim()}
-              className="px-3 py-1.5 rounded bg-text-primary text-white text-body-sm font-medium hover:bg-text-secondary disabled:opacity-50 transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-md bg-primary text-white text-body-sm font-medium hover:bg-primary-hover disabled:opacity-45 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               {isScanning ? (
                 <>
@@ -288,9 +293,8 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
         </div>
 
         {errorMsg && (
-          <div className="mt-4 p-3 rounded bg-red-500/10 border border-red-500/20 text-body-sm text-red-600 flex items-center gap-2">
-            <AlertCircle size={15} />
-            <span>{errorMsg}</span>
+          <div className="mt-4">
+            <InlineAlert tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
           </div>
         )}
       </div>
@@ -350,13 +354,13 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
             <div className="p-4 rounded-md bg-surface border border-border">
               <span className="text-caption text-text-muted uppercase tracking-wider font-mono">Severity Breakdown</span>
               <div className="mt-2 flex items-center gap-1.5 flex-wrap">
-                <span className="px-2 py-0.5 rounded bg-red-500/10 text-red-600 font-mono text-xs border border-red-500/20">
+                <span className="px-2 py-0.5 rounded bg-danger-soft text-danger-text font-mono text-xs border border-danger-border">
                   {report.summary.findingsBySeverity.critical} critical
                 </span>
-                <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 font-mono text-xs border border-amber-500/20">
+                <span className="px-2 py-0.5 rounded bg-warning-soft text-warning-text font-mono text-xs border border-warning-border">
                   {report.summary.findingsBySeverity.high} high
                 </span>
-                <span className="px-2 py-0.5 rounded bg-yellow-500/10 text-yellow-600 font-mono text-xs border border-yellow-500/20">
+                <span className="px-2 py-0.5 rounded bg-warning-soft text-warning-text font-mono text-xs border border-warning-border">
                   {report.summary.findingsBySeverity.medium} med
                 </span>
                 <span className="px-2 py-0.5 rounded bg-surface-alt text-text-muted font-mono text-xs border border-border">
@@ -401,14 +405,14 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-md bg-surface border border-border">
               <div className="flex items-center gap-2 mb-3">
-                <AlertTriangle size={16} className="text-amber-500" />
+                <AlertTriangle size={16} className="text-warning-text" />
                 <h3 className="text-body-sm font-semibold text-text-primary">Key Security Signals</h3>
               </div>
               {report.summary.keySecurityRisks.length > 0 ? (
                 <ul className="space-y-2">
                   {report.summary.keySecurityRisks.map((risk, i) => (
                     <li key={i} className="text-body-sm text-text-secondary flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 flex-shrink-0" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-warning mt-1.5 flex-shrink-0" />
                       <span>{risk}</span>
                     </li>
                   ))}
@@ -420,14 +424,14 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
 
             <div className="p-4 rounded-md bg-surface border border-border">
               <div className="flex items-center gap-2 mb-3">
-                <CheckCircle2 size={16} className="text-emerald-500" />
+                <CheckCircle2 size={16} className="text-success-text" />
                 <h3 className="text-body-sm font-semibold text-text-primary">Security Highlights</h3>
               </div>
               {report.summary.securityHighlights.length > 0 ? (
                 <ul className="space-y-2">
                   {report.summary.securityHighlights.map((hl, i) => (
                     <li key={i} className="text-body-sm text-text-secondary flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-success mt-1.5 flex-shrink-0" />
                       <span>{hl}</span>
                     </li>
                   ))}
@@ -459,7 +463,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
               }`}
             >
               <span>Findings</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[10px] font-mono text-text-muted">
+              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[11px] font-mono text-text-muted">
                 {report.findings.length}
               </span>
             </button>
@@ -472,7 +476,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
               }`}
             >
               <span>Verified Advisories</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[10px] font-mono text-text-muted">
+              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[11px] font-mono text-text-muted">
                 {report.advisories.length}
               </span>
             </button>
@@ -485,7 +489,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
               }`}
             >
               <span>Sensitive Files</span>
-              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[10px] font-mono text-text-muted">
+              <span className="px-1.5 py-0.2 rounded-full bg-surface-alt text-[11px] font-mono text-text-muted">
                 {report.sensitiveFiles.totalSensitiveFiles}
               </span>
             </button>
@@ -510,7 +514,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
                 {report.secrets.secretTypesFound.length > 0 && (
                   <div className="pt-2 border-t border-border flex flex-wrap gap-1">
                     {report.secrets.secretTypesFound.map((t, idx) => (
-                      <span key={idx} className="px-1.5 py-0.5 rounded bg-surface-alt text-[10px] font-mono text-text-primary border border-border">
+                      <span key={idx} className="px-1.5 py-0.5 rounded bg-surface-alt text-[11px] font-mono text-text-primary border border-border">
                         {t}
                       </span>
                     ))}
@@ -693,13 +697,13 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               {renderSeverityBadge(f.severity)}
-                              <span className="px-1.5 py-0.5 rounded bg-surface-alt text-[10px] font-mono text-text-muted border border-border">
+                              <span className="px-1.5 py-0.5 rounded bg-surface-alt text-[11px] font-mono text-text-muted border border-border">
                                 {f.category}
                               </span>
-                              <span className="text-[10px] font-mono text-text-muted">
+                              <span className="text-[11px] font-mono text-text-muted">
                                 {f.deterministicRule}
                               </span>
-                              <span className="text-[10px] font-mono text-text-muted">
+                              <span className="text-[11px] font-mono text-text-muted">
                                 {f.source === 'external_advisory' ? 'External Advisory' : 'Static Analysis'}
                               </span>
                             </div>
@@ -728,7 +732,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
                             <div className="p-3 rounded bg-surface border border-border space-y-1.5">
                               <div className="flex items-center justify-between text-caption font-medium text-text-primary">
                                 <span>Evidence:</span>
-                                <span className="text-[10px] font-mono text-text-muted">Confidence: {f.confidence}</span>
+                                <span className="text-[11px] font-mono text-text-muted">Confidence: {f.confidence}</span>
                               </div>
                               <p className="text-caption text-text-secondary">{f.evidence.summary}</p>
                               {f.evidence.redactedContent && (
@@ -738,14 +742,14 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
                                 </pre>
                               )}
                               {f.filePath && (
-                                <div className="text-[10px] font-mono text-text-muted">
+                                <div className="text-[11px] font-mono text-text-muted">
                                   Location: {f.filePath}{f.lineStart ? ` (Line ${f.lineStart})` : ''}
                                 </div>
                               )}
                             </div>
 
                             {/* Recommendation & Fix Action */}
-                            <div className="p-3 rounded bg-emerald-500/5 border border-emerald-500/20 text-caption text-emerald-800 dark:text-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="p-3 rounded bg-success-soft border border-success-border text-caption text-success-text flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div>
                                 <span className="font-semibold">Recommendation: </span>
                                 <span>{f.recommendation}</span>
@@ -754,7 +758,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
                                 <button
                                   onClick={() => handleGenerateFix(f)}
                                   disabled={isGeneratingFix && generatingFindingId === f.id}
-                                  className="px-3 py-1.5 rounded bg-text-primary text-white text-caption font-medium hover:bg-text-secondary disabled:opacity-50 transition-colors flex items-center gap-1.5 flex-shrink-0 self-start sm:self-auto"
+                                  className="px-3 py-1.5 rounded bg-primary text-primary-foreground text-caption font-medium hover:bg-primary-hover disabled:opacity-50 transition-colors flex items-center gap-1.5 flex-shrink-0 self-start sm:self-auto"
                                 >
                                   {isGeneratingFix && generatingFindingId === f.id ? (
                                     <>
@@ -832,7 +836,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
                           <td className="py-2.5">
                             {renderSeverityBadge(adv.severity)}
                           </td>
-                          <td className="py-2.5 text-emerald-600 font-semibold">{adv.patchedVersion || 'N/A'}</td>
+                          <td className="py-2.5 text-success-text font-semibold">{adv.patchedVersion || 'N/A'}</td>
                           <td className="py-2.5 text-text-muted text-[11px]">{adv.source}</td>
                         </tr>
                       ))}
@@ -865,7 +869,7 @@ export const SecurityIntelligenceTab: React.FC<SecurityIntelligenceTabProps> = (
                         <span className="text-body-sm font-mono font-semibold text-text-primary">{file.filePath}</span>
                         <p className="text-caption text-text-muted">{file.reason}</p>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-surface text-[10px] font-mono text-text-muted border border-border flex-shrink-0">
+                      <span className="px-2 py-0.5 rounded bg-surface text-[11px] font-mono text-text-muted border border-border flex-shrink-0">
                         {file.sensitivityType}
                       </span>
                     </div>

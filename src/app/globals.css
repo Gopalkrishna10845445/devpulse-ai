@@ -2,57 +2,300 @@
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
 
+/* ==========================================================================
+   DEVPULSE AI — MINERAL STEEL COLOR ARCHITECTURE (OKLCH-Derived, WCAG 2.2 AA)
+   ========================================================================== */
+
 :root {
-  --bg: #FAF9F7;
-  --surface: #FFFFFF;
-  --surface-alt: #F5F4F2;
-  --text-primary: #1A1A1A;
-  --text-secondary: #4A4A4A;
-  --text-muted: #8A8A8A;
-  --border: #E8E6E3;
-  --border-strong: #D1CFCC;
-  --accent: #1A1A1A;
-  --semantic-green: #16A34A;
-  --semantic-amber: #D97706;
-  --semantic-red: #DC2626;
+  /* ------------------------------------------------------------------------
+     1. PRIMITIVE COLOR TOKENS
+     ------------------------------------------------------------------------ */
+
+  /* Neutral Mineral Slate Ramp (H ≈ 145° light -> 243° ink) */
+  --ms-neutral-0: #FFFFFF;
+  --ms-neutral-50: #FAFBFA;    /* oklch(98.7% 0.0017 145.6) */
+  --ms-neutral-100: #F4F5F3;   /* oklch(96.9% 0.0028 128.5) */
+  --ms-neutral-200: #ECEFEE;   /* oklch(95.0% 0.0035 174.5) */
+  --ms-neutral-300: #E1E6E5;   /* oklch(92.1% 0.0055 183.0) */
+  --ms-neutral-400: #ABB2B8;   /* oklch(76.0% 0.0117 243.7) */
+  --ms-neutral-500: #87919A;   /* oklch(65.1% 0.0178 245.2) */
+  --ms-neutral-600: #737D86;   /* oklch(58.4% 0.0182 245.3) */
+  --ms-neutral-700: #5F6B75;   /* oklch(52.1% 0.0215 243.3) */
+  --ms-neutral-800: #48535C;   /* oklch(43.6% 0.0204 242.8) */
+  --ms-neutral-900: #171C21;   /* oklch(22.4% 0.0123 248.4) */
+
+  /* Primary Mineral Steel Scale (H ≈ 240°) */
+  --ms-steel-50: #F0F5F9;      /* oklch(96.8% 0.0076 241.7) */
+  --ms-steel-100: #E8EFF3;     /* oklch(94.8% 0.0092 232.4) */
+  --ms-steel-200: #C9D8E3;     /* oklch(87.4% 0.0222 239.5) */
+  --ms-steel-300: #A2B9CB;     /* oklch(77.4% 0.0361 241.6) */
+  --ms-steel-400: #7998AF;     /* oklch(66.4% 0.0487 240.6) */
+  --ms-steel-500: #52758E;     /* oklch(54.6% 0.0559 240.1) */
+  --ms-steel-600: #3E647E;     /* oklch(48.6% 0.0603 239.6) */
+  --ms-steel-700: #2C5068;     /* oklch(41.5% 0.0579 239.4) */
+  --ms-steel-800: #1F3B4E;     /* oklch(33.9% 0.0478 239.9) */
+  --ms-steel-900: #142835;     /* oklch(26.6% 0.0356 238.6) */
+
+  /* Secondary Mineral Teal Scale (H ≈ 183°) */
+  --ms-teal-50: #ECF5F3;       /* oklch(96.3% 0.0099 181.4) */
+  --ms-teal-100: #DCECE9;      /* oklch(93.0% 0.0174 183.5) */
+  --ms-teal-200: #B9D7D1;      /* oklch(85.5% 0.0329 182.1) */
+  --ms-teal-500: #4D8179;      /* oklch(56.4% 0.0574 183.4) */
+  --ms-teal-600: #41756E;      /* oklch(52.4% 0.0572 184.6) */
+  --ms-teal-700: #2C5C55;      /* oklch(43.9% 0.0538 183.2) */
+
+  /* Semantic Status Ramps */
+  --ms-emerald-50: #E6F4EE;
+  --ms-emerald-200: #AFD5C6;
+  --ms-emerald-600: #27856A;   /* oklch(55.5% 0.0965 169.7) */
+  --ms-emerald-700: #056B52;   /* oklch(47.0% 0.0923 169.3) */
+
+  --ms-amber-50: #FCF0E4;
+  --ms-amber-200: #E7C7A8;
+  --ms-amber-500: #B88A55;     /* oklch(66.6% 0.0896 69.2) */
+  --ms-amber-600: #B77932;     /* oklch(62.8% 0.1153 66.2) */
+  --ms-amber-700: #854F04;     /* oklch(48.0% 0.1055 65.5) */
+
+  --ms-coral-50: #FDEDEB;
+  --ms-coral-200: #EDBDB9;
+  --ms-coral-500: #C45D58;     /* oklch(60.3% 0.1330 24.7) */
+  --ms-coral-600: #A94340;     /* oklch(52.0% 0.1353 24.6) */
+
+  --ms-violet-500: #887BA2;    /* oklch(60.9% 0.0600 299.9) */
+  --ms-bluegray-500: #71899B;  /* oklch(61.8% 0.0388 240.7) */
+
+  /* ------------------------------------------------------------------------
+     2. SEMANTIC COLOR TOKENS
+     ------------------------------------------------------------------------ */
+  --background: var(--ms-neutral-100);
+  --foreground: var(--ms-neutral-900);
+  --surface: var(--ms-neutral-0);
+  --surface-secondary: var(--ms-neutral-200);
+  --surface-elevated: var(--ms-neutral-50);
+  --surface-hover: var(--ms-neutral-200);
+
+  --primary: var(--ms-steel-500);
+  --primary-hover: var(--ms-steel-600);
+  --primary-foreground: var(--ms-neutral-0);
+  --primary-soft: var(--ms-steel-100);
+  --primary-ink: var(--ms-steel-600);
+  --primary-border: var(--ms-steel-200);
+
+  --secondary: var(--ms-teal-600);
+  --secondary-foreground: var(--ms-neutral-0);
+  --secondary-soft: var(--ms-teal-100);
+  --secondary-ink: var(--ms-teal-700);
+  --secondary-border: var(--ms-teal-200);
+
+  --muted: var(--ms-neutral-200);
+  --muted-foreground: var(--ms-neutral-700);
+  --text-secondary: var(--ms-neutral-800);
+  --text-disabled: var(--ms-neutral-500);
+
+  --border: var(--ms-neutral-300);
+  --input: var(--ms-neutral-600);
+  --ring: var(--ms-steel-500);
+
+  --success: var(--ms-emerald-600);
+  --success-text: var(--ms-emerald-700);
+  --success-soft: var(--ms-emerald-50);
+  --success-border: var(--ms-emerald-200);
+
+  --warning: var(--ms-amber-600);
+  --warning-text: var(--ms-amber-700);
+  --warning-soft: var(--ms-amber-50);
+  --warning-border: var(--ms-amber-200);
+
+  --danger: var(--ms-coral-600);
+  --danger-text: var(--ms-coral-600);
+  --danger-soft: var(--ms-coral-50);
+  --danger-border: var(--ms-coral-200);
+
+  --info: var(--ms-steel-500);
+  --info-text: var(--ms-steel-600);
+  --info-soft: var(--ms-steel-100);
+  --info-border: var(--ms-steel-200);
+
+  /* Backward-Compatible Aliases */
+  --bg: var(--background);
+  --surface-alt: var(--surface-secondary);
+  --text-primary: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --border-strong: var(--input);
+  --accent: var(--foreground);
+  --semantic-green: var(--success-text);
+  --semantic-amber: var(--warning-text);
+  --semantic-red: var(--danger-text);
+  --semantic-info: var(--info-text);
+
+  /* ------------------------------------------------------------------------
+     3. COMPONENT & VISUALIZATION TOKENS
+     ------------------------------------------------------------------------ */
+  --sidebar-bg: var(--surface);
+  --sidebar-border: var(--border);
+  --sidebar-active-bg: var(--primary-soft);
+  --sidebar-active-fg: var(--primary-ink);
+  --sidebar-active-border: var(--primary-border);
+
+  --topbar-bg: var(--surface);
+  --topbar-border: var(--border);
+
+  --card-bg: var(--surface);
+  --card-border: var(--border);
+
+  /* Coordinated Analytics Series (Mineral Steel Palette) */
+  --chart-1: var(--ms-steel-500);     /* #52758E Steel Blue */
+  --chart-2: var(--ms-teal-500);      /* #4D8179 Muted Teal */
+  --chart-3: var(--ms-amber-500);     /* #B88A55 Warm Amber */
+  --chart-4: var(--ms-violet-500);    /* #887BA2 Muted Violet */
+  --chart-5: var(--ms-coral-500);     /* #C45D58 Soft Coral */
+  --chart-6: var(--ms-bluegray-500);  /* #71899B Blue Gray */
+  --chart-grid: var(--border);
+  --chart-axis: var(--muted-foreground);
+  --chart-cursor: var(--surface-secondary);
+
+  /* ------------------------------------------------------------------------
+     4. TYPOGRAPHY ARCHITECTURE (Geist Sans + Geist Mono Variable Fonts)
+     ------------------------------------------------------------------------ */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  /* Typography Weight Scale */
+  --weight-regular: 400;
+  --weight-emphasis: 450;
+  --weight-medium: 500;
+  --weight-card: 550;
+  --weight-semibold: 600;
+  --weight-heading: 650;
+  --weight-bold: 700;
+
+  /* Landing & Product Type Scale */
+  --text-hero-mobile: 2.5rem;      /* 40px */
+  --text-hero-desktop: 3.5rem;     /* 56px */
+  --text-section: 2rem;            /* 32px */
+  --text-lead: 1.0625rem;          /* 17px */
+  --text-page: 1.625rem;           /* 26px */
+  --text-subpage: 1.125rem;        /* 18px */
+  --text-card: 0.9375rem;          /* 15px */
+  --text-body: 0.875rem;           /* 14px */
+  --text-body-compact: 0.8125rem;  /* 13px */
+  --text-meta: 0.75rem;            /* 12px */
+  --text-micro: 0.6875rem;         /* 11px */
+
+  /* Scrims & Motion Curves */
+  --scrim: rgba(23, 28, 33, 0.36);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
 body {
-  color: var(--text-primary);
-  background-color: var(--bg);
-  font-family: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--foreground);
+  background-color: var(--background);
+  accent-color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: 1.6;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Typography hierarchy */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-sans);
+  text-wrap: balance;
 }
 
-.font-mono {
-  font-family: var(--font-mono), 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+code, pre, kbd, samp, .font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Subtle entry animation */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.type-hero {
+  font-family: var(--font-sans);
+  font-size: var(--text-hero-mobile);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: var(--weight-heading);
+}
+
+@media (min-width: 768px) {
+  .type-hero {
+    font-size: 3.25rem; /* 52px */
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+}
+
+@media (min-width: 1024px) {
+  .type-hero {
+    font-size: var(--text-hero-desktop); /* 56px */
+  }
+}
+
+/* Purposeful subtle compositor-only animations */
 .stagger-fade-up {
-  animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  opacity: 0;
-  transform: translateY(8px);
+  animation: fadeUp 0.22s var(--ease-out) forwards;
 }
 
 @keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-/* Respect reduced motion */
+.popover-enter {
+  animation: popoverIn 0.16s var(--ease-out) forwards;
+}
+
+@keyframes popoverIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-enter {
+  animation: modalIn 0.2s var(--ease-out) forwards;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .stagger-fade-up {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .stagger-fade-up,
+  .popover-enter,
+  .modal-enter {
     animation: none;
     opacity: 1;
     transform: none;
@@ -65,22 +308,34 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-/* Hide scrollbar for Chrome, Safari and Opera */
+/* Scrollbar styling */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
-/* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-/* Focus visible rings for accessibility */
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--ms-neutral-400);
+  border-radius: 3px;
+}
+
+/* Accessible focus rings */
 *:focus-visible {
-  outline: 2px solid var(--text-primary);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 button:focus-visible,
@@ -88,60 +343,18 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--text-primary);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
-/* Card utility */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.card-hover:hover {
-  border-color: var(--border-strong);
-}
-
-/* Section utility */
-.section {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 1.25rem;
-}
-
-/* Safe Padding Helpers */
-.pb-safe {
-  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-}
-
-.pt-safe {
-  padding-top: max(1rem, env(safe-area-inset-top));
-}
-
-/* Command palette overlay */
+/* Modal backdrop scrim */
 .command-overlay {
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
-}
-
-/* Spinner */
-.spinner {
-  border: 2px solid var(--border);
-  border-top-color: var(--text-primary);
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  background: var(--scrim);
+  backdrop-filter: blur(2px);
 }
 
 /* Selection */
 ::selection {
-  background-color: rgba(26, 26, 26, 0.12);
-  color: var(--text-primary);
+  background-color: var(--primary-soft);
+  color: var(--foreground);
 }

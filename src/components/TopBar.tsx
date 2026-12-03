@@ -1,28 +1,26 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { NavSection } from './Sidebar';
 import {
-  Menu,
-  Search,
+  Activity,
   Bell,
-  GitBranch,
-  RefreshCw,
-  User,
-  Settings,
   Bot,
-  FolderGit2,
-  Shield,
-  CheckCircle2,
-  ExternalLink,
-  ChevronDown,
-  X,
-  Lock,
   Check,
-  Radio,
+  CheckCircle2,
+  ChevronDown,
+  FolderGit2,
+  GitBranch,
   Github,
-  LogOut,
   Loader2,
+  Lock,
+  LogOut,
+  Menu,
+  RefreshCw,
+  Search,
+  Settings,
+  Shield,
 } from 'lucide-react';
 import { useSession } from '@/lib/auth/useSession';
 
@@ -39,22 +37,19 @@ interface TopBarProps {
 
 const sectionTitles: Record<string, string> = {
   overview: 'Overview',
+  repositories: 'Repositories',
+  analytics: 'Observability',
   agent: 'DevPilot Agent',
-  codebase: 'Codebase',
+  codebase: 'Codebase AST',
   ingestion: 'Repository Ingestion',
-  intelligence: 'Codebase Intelligence',
-  qa: 'Q&A',
-  rag: 'Q&A',
-  engineering: 'Engineering',
-  github: 'GitHub Intelligence',
-  skills: 'Technology Intelligence',
-  aireview: 'AI Code Review',
-  activity: 'Text Heuristics',
-  insights: 'Investigation Q&A',
-  settings: 'Settings',
-  security: 'Security',
+  intelligence: 'Codebase AST',
+  qa: 'Codebase Q&A',
+  rag: 'Codebase Q&A',
+  engineering: 'Engineering Health',
+  security: 'Security Audit',
   pullrequests: 'Pull Requests',
-  events: 'Events & Hooks',
+  events: 'Webhooks & Jobs',
+  settings: 'Settings',
 };
 
 const KNOWN_REPOSITORIES = [
@@ -65,49 +60,22 @@ const KNOWN_REPOSITORIES = [
   'microsoft/TypeScript',
 ];
 
-interface SystemNotification {
+interface LiveSignal {
   id: string;
   title: string;
-  description: string;
+  detail: string;
   timestamp: string;
-  type: 'system' | 'security' | 'intelligence' | 'webhook';
-  read: boolean;
+  tone: 'ok' | 'warn' | 'info';
 }
 
-const INITIAL_NOTIFICATIONS: SystemNotification[] = [
-  {
-    id: 'n-1',
-    title: 'Webhook Dispatcher Online',
-    description: 'HMAC SHA-256 verification and delivery deduplication active.',
-    timestamp: 'Just now',
-    type: 'webhook',
-    read: false,
-  },
-  {
-    id: 'n-2',
-    title: 'Rate Limit Guard Active',
-    description: 'Autonomous rate quota monitor: 60 req/hr unauth / 5,000 auth.',
-    timestamp: '2m ago',
-    type: 'system',
-    read: false,
-  },
-  {
-    id: 'n-3',
-    title: 'AST Intelligence Ready',
-    description: 'Deterministic dependency graph and symbol index mounted.',
-    timestamp: '15m ago',
-    type: 'intelligence',
-    read: true,
-  },
-  {
-    id: 'n-4',
-    title: 'Security Scanner Standby',
-    description: '6 deterministic vulnerability and secret rules ready.',
-    timestamp: '1h ago',
-    type: 'security',
-    read: true,
-  },
-];
+interface HealthSummary {
+  environment: string;
+  githubMode: string;
+  aiProvider: string;
+  databaseMode: string;
+  redisMode: string;
+  activeJobs: number;
+}
 
 export const TopBar: React.FC<TopBarProps> = ({
   activeSection,
@@ -116,48 +84,127 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNavigateSection,
   onOpenMobileMenu,
   onOpenSearch,
-  onRefresh = () => {},
+  onRefresh,
   isRefreshing = false,
 }) => {
-  // Authentication session state
   const { user, authenticated, loading: sessionLoading, logout } = useSession();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  // Dropdown states
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isRepoSwitcherOpen, setIsRepoSwitcherOpen] = useState(false);
-
-  // Avatar image error fallback
   const [avatarError, setAvatarError] = useState(false);
 
-  // Custom repo input in switcher
   const [customRepoInput, setCustomRepoInput] = useState('');
-
-  // Real GitHub repositories state for authenticated user
-  const [userRepos, setUserRepos] = useState<Array<{ name: string; fullName: string; isPrivate: boolean; stars: number; language?: string }>>([]);
+  const [userRepos, setUserRepos] = useState<
+    Array<{ name: string; fullName: string; isPrivate: boolean; stars: number; language?: string }>
+  >([]);
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [repoFetchError, setRepoFetchError] = useState<string | null>(null);
 
+  const [signals, setSignals] = useState<LiveSignal[]>([]);
+  const [signalsLoading, setSignalsLoading] = useState(false);
+  const [acknowledgedSignals, setAcknowledgedSignals] = useState(false);
+  const [healthSummary, setHealthSummary] = useState<HealthSummary | null>(null);
+
+  const profileRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const repoSwitcherRef = useRef<HTMLDivElement>(null);
+
+  const fetchLiveSignals = useCallback(async () => {
+    setSignalsLoading(true);
+    try {
+      const [healthRes, eventsRes] = await Promise.all([
+        fetch('/api/health').catch(() => null),
+        fetch('/api/github/webhook/events').catch(() => null),
+      ]);
+
+      const nextSignals: LiveSignal[] = [];
+
+      if (healthRes && healthRes.ok) {
+        const h = await healthRes.json();
+        const deps = h?.dependencies || {};
+        setHealthSummary({
+          environment: h.environment || 'development',
+          githubMode: deps.githubApi?.mode || 'unauthenticated',
+          aiProvider: deps.aiEngine?.provider || 'deterministic-fallback',
+          databaseMode: deps.database?.mode || 'in-memory-fallback',
+          redisMode: deps.redis?.mode || 'in-memory-fallback',
+          activeJobs: deps.jobManager?.activeJobs ?? 0,
+        });
+
+        nextSignals.push({
+          id: 'sig-github',
+          title: deps.githubApi?.configured ? 'GitHub API Authenticated' : 'GitHub Public Quota Mode',
+          detail: deps.githubApi?.mode || '60 req/hr public rate limit',
+          timestamp: 'Live',
+          tone: deps.githubApi?.configured ? 'ok' : 'info',
+        });
+
+        nextSignals.push({
+          id: 'sig-ai',
+          title: `Analysis Engine: ${deps.aiEngine?.provider || 'deterministic-fallback'}`,
+          detail: deps.aiEngine?.configured
+            ? 'LLM synthesis active with citation validation.'
+            : 'Deterministic AST & heuristic baseline active.',
+          timestamp: 'Live',
+          tone: 'ok',
+        });
+
+        nextSignals.push({
+          id: 'sig-webhooks',
+          title: deps.webhooks?.configured ? 'Webhook Signature Enforced' : 'Webhook Secret Unconfigured',
+          detail: `${deps.jobManager?.activeJobs ?? 0} queued · ${deps.jobManager?.totalCompletedJobs ?? 0} completed jobs`,
+          timestamp: 'Live',
+          tone: deps.webhooks?.configured ? 'ok' : 'warn',
+        });
+      }
+
+      if (eventsRes && eventsRes.ok) {
+        const ev = await eventsRes.json();
+        const jobs = Array.isArray(ev?.jobs) ? ev.jobs.slice(0, 3) : [];
+        jobs.forEach((j: any) => {
+          nextSignals.push({
+            id: `job-${j.id}`,
+            title: `${j.eventType}: ${j.repositoryId}`,
+            detail: `Status ${j.status}${j.targetSha ? ` · ${String(j.targetSha).slice(0, 7)}` : ''}`,
+            timestamp: j.createdAt ? new Date(j.createdAt).toLocaleTimeString() : 'Recent',
+            tone: j.status === 'failed' ? 'warn' : 'ok',
+          });
+        });
+      }
+
+      setSignals(nextSignals);
+    } finally {
+      setSignalsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchLiveSignals();
+  }, [fetchLiveSignals]);
+
   const fetchRepositories = useCallback(async () => {
+    const login = user?.githubLogin;
+    if (!login || login === 'devpilot-developer') {
+      setUserRepos([]);
+      setRepoFetchError(null);
+      return;
+    }
+
     setIsLoadingRepos(true);
     setRepoFetchError(null);
     try {
-      const url = user?.githubLogin
-        ? `/api/repository/list?username=${encodeURIComponent(user.githubLogin)}`
-        : '/api/repository/list';
-      const res = await fetch(url);
+      const res = await fetch(`/api/repository/list?username=${encodeURIComponent(login)}`);
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data.repos)) {
-          setUserRepos(data.repos);
-        }
+        setUserRepos(Array.isArray(data.repos) ? data.repos : []);
       } else {
         const errData = await res.json().catch(() => ({}));
-        setRepoFetchError(errData.error || 'Failed to fetch repositories');
+        setRepoFetchError(errData.error || 'Could not load repositories from GitHub.');
       }
     } catch (err: any) {
-      setRepoFetchError(err.message || 'Failed to load repositories');
+      setRepoFetchError(err?.message || 'Network error loading repositories.');
     } finally {
       setIsLoadingRepos(false);
     }
@@ -169,28 +216,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     }
   }, [isRepoSwitcherOpen, fetchRepositories]);
 
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-    try {
-      const success = await logout();
-      if (success) {
-        setIsProfileOpen(false);
-      }
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
-
-  // Notifications state
-  const [notifications, setNotifications] = useState<SystemNotification[]>(INITIAL_NOTIFICATIONS);
-
-  // Refs for click outside
-  const profileRef = useRef<HTMLDivElement>(null);
-  const notificationsRef = useRef<HTMLDivElement>(null);
-  const repoSwitcherRef = useRef<HTMLDivElement>(null);
-
-  // Close menus on outside click or Escape
   const closeAllMenus = useCallback(() => {
     setIsProfileOpen(false);
     setIsNotificationsOpen(false);
@@ -199,41 +224,22 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeAllMenus();
-      }
+      if (e.key === 'Escape') closeAllMenus();
     };
-
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (profileRef.current && !profileRef.current.contains(target)) {
-        setIsProfileOpen(false);
-      }
-      if (notificationsRef.current && !notificationsRef.current.contains(target)) {
-        setIsNotificationsOpen(false);
-      }
-      if (repoSwitcherRef.current && !repoSwitcherRef.current.contains(target)) {
-        setIsRepoSwitcherOpen(false);
-      }
+      if (profileRef.current && !profileRef.current.contains(target)) setIsProfileOpen(false);
+      if (notificationsRef.current && !notificationsRef.current.contains(target)) setIsNotificationsOpen(false);
+      if (repoSwitcherRef.current && !repoSwitcherRef.current.contains(target)) setIsRepoSwitcherOpen(false);
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [closeAllMenus]);
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  const handleMarkAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
-
-  const handleClearNotifications = () => {
-    setNotifications([]);
-  };
 
   const handleSelectRepository = (repo: string) => {
     if (onSelectRepo && repo.trim()) {
@@ -243,67 +249,80 @@ export const TopBar: React.FC<TopBarProps> = ({
     }
   };
 
-  const handleNavigate = (section: NavSection) => {
-    if (onNavigateSection) {
-      onNavigateSection(section);
-      closeAllMenus();
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      const ok = await logout();
+      if (ok) setIsProfileOpen(false);
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
+  const unreadSignalCount = acknowledgedSignals
+    ? 0
+    : signals.filter((s) => s.tone === 'warn').length;
+
   return (
-    <header className="h-topbar-h fixed top-0 right-0 left-0 lg:left-sidebar-w z-30 bg-surface border-b border-border px-4 sm:px-5 flex items-center justify-between">
-      {/* Left: Mobile menu trigger + Section Breadcrumb */}
-      <div className="flex items-center gap-3">
+    <header className="h-topbar-h fixed top-0 right-0 left-0 lg:left-sidebar-w z-30 bg-surface border-b border-border px-4 sm:px-6 flex items-center justify-between gap-3">
+      {/* Left: Mobile Menu + Breadcrumb */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <button
+          type="button"
           onClick={onOpenMobileMenu}
-          className="lg:hidden p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-surface-alt transition-colors"
+          className="lg:hidden p-2 -ml-1 rounded-md text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors"
           aria-label="Open navigation menu"
         >
           <Menu size={18} />
         </button>
 
-        <div className="flex items-center gap-1.5 text-body-sm">
-          <span className="font-mono text-text-muted hidden sm:inline">DevPilot</span>
-          <span className="text-text-muted hidden sm:inline">/</span>
-          <h1 className="font-semibold text-text-primary">
-            {sectionTitles[activeSection] || activeSection}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-body-sm min-w-0">
+          <Link href="/" className="font-medium text-text-muted hover:text-text-primary transition-colors hidden lg:inline whitespace-nowrap flex-shrink-0">
+            DevPulse AI
+          </Link>
+          <span className="text-border-strong hidden lg:inline flex-shrink-0" aria-hidden="true">/</span>
+          <h1 className="font-semibold text-text-primary truncate whitespace-nowrap">
+            {sectionTitles[activeSection] || 'Workspace'}
           </h1>
-        </div>
+        </nav>
       </div>
 
-      {/* Center/Right: Repository Switcher + Search + Refresh + Notifications + User */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* 1. Repository Quick-Switcher */}
+      {/* Right Controls */}
+      <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        {/* Repository Quick-Switcher (compact icon on < sm, full slug pill on sm+) */}
         <div className="relative" ref={repoSwitcherRef}>
           <button
+            type="button"
             onClick={() => {
               setIsRepoSwitcherOpen((prev) => !prev);
               setIsProfileOpen(false);
               setIsNotificationsOpen(false);
             }}
-            className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-alt border border-border text-caption font-mono max-w-[240px] hover:border-border-strong transition-colors cursor-pointer"
-            aria-label="Select active repository"
+            className="flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-md bg-surface-alt border border-border text-caption font-mono sm:max-w-[200px] md:max-w-[240px] hover:border-border-strong transition-colors cursor-pointer"
+            aria-label="Switch active repository"
             aria-expanded={isRepoSwitcherOpen}
           >
-            <span className="w-2 h-2 rounded-full bg-semantic-green flex-shrink-0" />
-            <span className="text-text-primary truncate font-medium">{currentRepo}</span>
-            <span className="text-text-muted flex-shrink-0">:main</span>
-            <ChevronDown size={12} className="text-text-muted ml-0.5 flex-shrink-0" />
+            <GitBranch size={13} className="text-primary flex-shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline text-text-primary truncate font-medium">{currentRepo}</span>
+            <ChevronDown size={12} className="text-text-muted flex-shrink-0 hidden sm:inline" aria-hidden="true" />
           </button>
 
-          {/* Repo Switcher Dropdown */}
           {isRepoSwitcherOpen && (
-            <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-md bg-surface border border-border shadow-lg z-50 p-3 space-y-3">
+            <div className="popover-enter absolute right-0 mt-2 w-72 sm:w-80 rounded-lg bg-surface border border-border-strong shadow-dropdown z-50 p-3 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-border">
-                <span className="text-caption font-mono text-text-muted uppercase tracking-wider">
-                  Active Repository
+                <span className="text-label font-medium text-text-secondary">
+                  Target repository
                 </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-alt text-text-muted border border-border">
-                  Commit-Scoped
-                </span>
+                <Link
+                  href={`/repositories?repo=${encodeURIComponent(currentRepo)}`}
+                  onClick={() => setIsRepoSwitcherOpen(false)}
+                  className="text-[11px] font-medium text-primary hover:underline"
+                >
+                  Manage all
+                </Link>
               </div>
 
-              {/* Custom Repo Switch Input */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -315,208 +334,209 @@ export const TopBar: React.FC<TopBarProps> = ({
               >
                 <input
                   type="text"
-                  placeholder="owner/repo..."
+                  placeholder="owner/repo"
+                  aria-label="Repository owner and name"
                   value={customRepoInput}
                   onChange={(e) => setCustomRepoInput(e.target.value)}
-                  className="flex-1 px-2.5 py-1.5 text-caption font-mono bg-surface-alt border border-border rounded text-text-primary placeholder:text-text-muted focus:outline-none focus:border-border-strong"
+                  className="flex-1 h-8 px-2.5 text-caption font-mono bg-surface-alt border border-border rounded-md text-text-primary placeholder:text-text-muted focus:border-primary"
                 />
                 <button
                   type="submit"
                   disabled={!customRepoInput.trim()}
-                  className="px-2.5 py-1.5 text-caption font-medium rounded bg-text-primary text-surface hover:opacity-90 disabled:opacity-40 transition-opacity"
+                  className="h-8 px-3 text-caption font-medium rounded-md bg-primary text-white hover:bg-primary-hover disabled:opacity-45 transition-colors"
                 >
-                  Switch
+                  Load
                 </button>
               </form>
 
-              {/* Real Ingested / User Repositories */}
-              <div className="space-y-1 max-h-60 overflow-y-auto no-scrollbar">
-                <div className="flex items-center justify-between pb-1">
-                  <span className="text-[11px] font-medium text-text-muted block">
-                    {authenticated && user?.githubLogin ? `${user.githubLogin}'s Repositories` : 'Repositories'}
-                  </span>
-                  {isLoadingRepos && <Loader2 size={11} className="animate-spin text-text-muted" />}
-                </div>
-
-                {isLoadingRepos && userRepos.length === 0 && (
+              <div className="space-y-1 max-h-64 overflow-y-auto thin-scrollbar">
+                {isLoadingRepos && (
                   <div className="py-3 flex items-center justify-center gap-2 text-caption text-text-muted">
                     <Loader2 size={13} className="animate-spin" />
-                    <span>Loading repositories...</span>
+                    <span>Loading GitHub repositories...</span>
                   </div>
                 )}
 
                 {repoFetchError && (
-                  <div className="p-2 rounded bg-red-500/10 border border-red-500/20 text-[11px] text-semantic-red">
-                    <span>{repoFetchError}</span>
-                  </div>
+                  <p className="p-2 rounded bg-danger-soft border border-danger-border text-[11px] text-danger-text">
+                    {repoFetchError}
+                  </p>
                 )}
 
-                {!isLoadingRepos && userRepos.length === 0 && !repoFetchError && (
-                  <p className="text-[11px] text-text-muted py-1">No repositories found.</p>
-                )}
-
-                {userRepos.map((repo) => {
-                  const isSelected = repo.fullName === currentRepo;
-                  return (
-                    <button
-                      key={repo.fullName}
-                      onClick={() => handleSelectRepository(repo.fullName)}
-                      className={`w-full text-left px-2.5 py-1.5 rounded flex items-center justify-between gap-2 text-caption font-mono transition-colors ${
-                        isSelected
-                          ? 'bg-surface-alt text-text-primary font-medium border border-border'
-                          : 'text-text-secondary hover:bg-surface-alt hover:text-text-primary'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <FolderGit2 size={13} className={isSelected ? 'text-semantic-green' : 'text-text-muted'} />
-                        <span className="truncate">{repo.name}</span>
-                        {repo.isPrivate && <Lock size={10} className="text-text-muted flex-shrink-0" />}
-                      </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        {repo.stars > 0 && (
-                          <span className="text-[10px] text-text-muted">★{repo.stars}</span>
-                        )}
-                        {isSelected && <Check size={13} className="text-semantic-green" />}
-                      </div>
-                    </button>
-                  );
-                })}
-
-                {/* Preset Repositories fallback if list is empty or for quick access */}
-                {userRepos.length === 0 && (
-                  <div className="pt-2 border-t border-border space-y-1">
-                    <span className="text-[10px] font-medium text-text-muted uppercase tracking-wider block mb-1">
-                      Presets
-                    </span>
-                    {KNOWN_REPOSITORIES.map((repo) => {
-                      const isSelected = repo === currentRepo;
+                {userRepos.length > 0 && (
+                  <div className="space-y-1 pb-2">
+                    <p className="text-[11px] font-medium text-text-muted px-1">
+                      @{user?.githubLogin} repositories
+                    </p>
+                    {userRepos.map((repo) => {
+                      const isSelected = repo.fullName === currentRepo;
                       return (
                         <button
-                          key={repo}
-                          onClick={() => handleSelectRepository(repo)}
-                          className={`w-full text-left px-2.5 py-1.5 rounded flex items-center justify-between gap-2 text-caption font-mono transition-colors ${
+                          key={repo.fullName}
+                          type="button"
+                          onClick={() => handleSelectRepository(repo.fullName)}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between gap-2 text-caption font-mono transition-colors ${
                             isSelected
-                              ? 'bg-surface-alt text-text-primary font-medium border border-border'
+                              ? 'bg-primary-soft text-primary-ink font-medium border border-primary-border'
                               : 'text-text-secondary hover:bg-surface-alt hover:text-text-primary'
                           }`}
                         >
-                          <div className="flex items-center gap-2 truncate">
-                            <FolderGit2 size={13} className={isSelected ? 'text-semantic-green' : 'text-text-muted'} />
-                            <span className="truncate">{repo}</span>
-                          </div>
-                          {isSelected && <Check size={13} className="text-semantic-green flex-shrink-0" />}
+                          <span className="flex items-center gap-2 truncate">
+                            <FolderGit2 size={13} className={isSelected ? 'text-primary-ink' : 'text-text-muted'} />
+                            <span className="truncate">{repo.name}</span>
+                            {repo.isPrivate && <Lock size={10} className="text-text-muted flex-shrink-0" />}
+                          </span>
+                          {isSelected && <Check size={13} className="text-primary-ink flex-shrink-0" />}
                         </button>
                       );
                     })}
                   </div>
                 )}
+
+                <div className="space-y-1 pt-1">
+                  <p className="text-[11px] font-medium text-text-muted px-1">Quick targets</p>
+                  {KNOWN_REPOSITORIES.map((repo) => {
+                    const isSelected = repo === currentRepo;
+                    return (
+                      <button
+                        key={repo}
+                        type="button"
+                        onClick={() => handleSelectRepository(repo)}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between gap-2 text-caption font-mono transition-colors ${
+                          isSelected
+                            ? 'bg-primary-soft text-primary-ink font-medium border border-primary-border'
+                            : 'text-text-secondary hover:bg-surface-alt hover:text-text-primary'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <FolderGit2 size={13} className={isSelected ? 'text-primary-ink' : 'text-text-muted'} />
+                          <span className="truncate">{repo}</span>
+                        </span>
+                        {isSelected && <Check size={13} className="text-primary-ink flex-shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* 2. Command Search Bar Trigger */}
+        {/* Command Search Trigger */}
         <button
+          type="button"
           onClick={onOpenSearch}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-border bg-surface text-body-sm text-text-muted hover:text-text-primary hover:border-border-strong transition-colors"
-          aria-label="Open command search"
+          className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-surface text-caption text-text-muted hover:text-text-primary hover:border-border-strong transition-colors"
+          aria-label="Open command search (Ctrl+K)"
         >
-          <Search size={14} />
-          <span className="hidden sm:inline text-caption">Search code or ask a question...</span>
-          <kbd className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded border border-border text-[10px] font-mono text-text-muted">
+          <Search size={14} aria-hidden="true" />
+          <span className="hidden md:inline">Search</span>
+          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-surface-alt border border-border text-mono-meta font-mono text-text-muted">
             ⌘K
           </kbd>
         </button>
 
-        {/* 3. Refresh button */}
-        <button
-          onClick={onRefresh}
-          disabled={isRefreshing}
-          className="p-1.5 rounded-md border border-border text-text-muted hover:text-text-primary hover:border-border-strong transition-colors"
-          title="Refresh repository telemetry"
-          aria-label="Refresh telemetry"
-        >
-          <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
-        </button>
+        {/* Refresh Telemetry */}
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={() => {
+              onRefresh();
+              fetchLiveSignals();
+            }}
+            disabled={isRefreshing}
+            className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors"
+            title="Refresh telemetry"
+            aria-label="Refresh telemetry"
+          >
+            <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
+          </button>
+        )}
 
-        {/* 4. Notifications Dropdown */}
+        {/* Live System Signals Dropdown */}
         <div className="relative" ref={notificationsRef}>
           <button
+            type="button"
             onClick={() => {
-              setIsNotificationsOpen((prev) => !prev);
+              const next = !isNotificationsOpen;
+              setIsNotificationsOpen(next);
               setIsProfileOpen(false);
               setIsRepoSwitcherOpen(false);
+              if (next) fetchLiveSignals();
             }}
-            className="relative p-1.5 rounded-md border border-border text-text-muted hover:text-text-primary hover:border-border-strong transition-colors"
-            aria-label="Notifications"
+            className="relative h-8 w-8 inline-flex items-center justify-center rounded-md border border-border text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors"
+            aria-label="System signals and notifications"
             aria-expanded={isNotificationsOpen}
           >
             <Bell size={14} />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-semantic-green ring-2 ring-surface animate-pulse" />
+            {unreadSignalCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-semantic-amber" />
             )}
           </button>
 
-          {/* Notifications Dropdown Panel */}
           {isNotificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-md bg-surface border border-border shadow-lg z-50 p-4 space-y-3">
+            <div className="popover-enter absolute right-0 mt-2 w-80 sm:w-96 rounded-lg bg-surface border border-border-strong shadow-dropdown z-50 p-4 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div className="flex items-center gap-2">
-                  <span className="text-body-sm font-semibold text-text-primary">System Signals</span>
-                  {unreadCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-semantic-green/10 text-semantic-green text-[10px] font-mono font-medium">
-                      {unreadCount} new
-                    </span>
-                  )}
+                  <Activity size={14} className="text-primary" aria-hidden="true" />
+                  <span className="text-body-sm font-semibold text-text-primary">System signals</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {unreadCount > 0 && (
+                  {unreadSignalCount > 0 && (
                     <button
-                      onClick={handleMarkAllRead}
-                      className="text-[11px] text-text-muted hover:text-text-primary transition-colors"
+                      type="button"
+                      onClick={() => setAcknowledgedSignals(true)}
+                      className="text-[11px] font-medium text-primary hover:underline"
                     >
-                      Mark all read
+                      Acknowledge
                     </button>
                   )}
-                  {notifications.length > 0 && (
-                    <button
-                      onClick={handleClearNotifications}
-                      className="text-[11px] text-text-muted hover:text-text-primary transition-colors"
-                    >
-                      Clear
-                    </button>
-                  )}
+                  <Link
+                    href="/analytics"
+                    onClick={() => setIsNotificationsOpen(false)}
+                    className="text-[11px] text-text-muted hover:text-text-primary"
+                  >
+                    Observability
+                  </Link>
                 </div>
               </div>
 
-              {notifications.length === 0 ? (
-                <div className="py-8 text-center text-caption text-text-muted space-y-1">
-                  <CheckCircle2 size={24} className="mx-auto text-semantic-green opacity-80" />
-                  <p className="font-medium text-text-primary">All systems normal</p>
-                  <p>No unread alerts or background errors.</p>
+              {signalsLoading && signals.length === 0 ? (
+                <div className="py-6 flex items-center justify-center gap-2 text-caption text-text-muted">
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Querying runtime health...</span>
+                </div>
+              ) : signals.length === 0 ? (
+                <div className="py-6 text-center text-caption text-text-muted space-y-1">
+                  <CheckCircle2 size={20} className="mx-auto text-semantic-green" />
+                  <p className="font-medium text-text-primary">No active alerts</p>
+                  <p>Runtime probes and webhook queues are quiet.</p>
                 </div>
               ) : (
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {notifications.map((n) => (
+                <div className="space-y-2 max-h-72 overflow-y-auto thin-scrollbar">
+                  {signals.map((s) => (
                     <div
-                      key={n.id}
-                      className={`p-2.5 rounded border transition-colors ${
-                        n.read
-                          ? 'bg-surface border-border opacity-70'
-                          : 'bg-surface-alt border-border-strong'
-                      }`}
+                      key={s.id}
+                      className="p-2.5 rounded-md bg-surface-alt border border-border space-y-0.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-caption font-semibold text-text-primary">
-                          {n.title}
+                        <span className="text-caption font-medium text-text-primary flex items-center gap-1.5 truncate">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                              s.tone === 'warn'
+                                ? 'bg-semantic-amber'
+                                : s.tone === 'info'
+                                ? 'bg-primary'
+                                : 'bg-semantic-green'
+                            }`}
+                          />
+                          <span className="truncate">{s.title}</span>
                         </span>
-                        <span className="text-[10px] font-mono text-text-muted">
-                          {n.timestamp}
+                        <span className="text-mono-meta font-mono text-text-muted flex-shrink-0">
+                          {s.timestamp}
                         </span>
                       </div>
-                      <p className="text-caption text-text-secondary mt-0.5 leading-snug">
-                        {n.description}
-                      </p>
+                      <p className="text-caption text-text-secondary pl-3 leading-snug">{s.detail}</p>
                     </div>
                   ))}
                 </div>
@@ -525,36 +545,34 @@ export const TopBar: React.FC<TopBarProps> = ({
           )}
         </div>
 
-        {/* 5. Profile / User Avatar & Menu */}
+        {/* User Profile & Session Menu */}
         <div className="relative" ref={profileRef}>
           {sessionLoading ? (
-            <div className="w-8 h-8 rounded-full bg-surface-alt animate-pulse flex items-center justify-center border border-border">
-              <span className="w-2.5 h-2.5 rounded-full bg-text-muted/40" />
-            </div>
+            <div className="w-8 h-8 rounded-full bg-surface-alt animate-pulse border border-border" />
           ) : !authenticated || !user ? (
-            <a
-              href="/api/auth/github"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-alt border border-border hover:border-border-strong text-caption font-medium text-text-primary transition-colors cursor-pointer"
-              title="Sign in with GitHub"
+            <Link
+              href="/login"
+              aria-label="Sign in with GitHub"
+              className="inline-flex items-center justify-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-md bg-primary text-white hover:bg-primary-hover text-caption font-medium transition-colors whitespace-nowrap"
             >
-              <Github size={14} className="text-text-primary flex-shrink-0" />
-              <span className="hidden sm:inline">Sign in with GitHub</span>
-              <span className="sm:hidden">Sign In</span>
-            </a>
+              <Github size={13} aria-hidden="true" />
+              <span className="hidden sm:inline">Sign in</span>
+            </Link>
           ) : (
             <>
               <button
+                type="button"
                 onClick={() => {
                   setIsProfileOpen((prev) => !prev);
                   setIsNotificationsOpen(false);
                   setIsRepoSwitcherOpen(false);
                 }}
-                className="flex items-center gap-2 p-0.5 rounded-full border border-border hover:border-border-strong transition-colors focus:outline-none focus:ring-2 focus:ring-text-muted"
-                aria-label="User profile menu"
+                className="flex items-center gap-1.5 h-8 pl-1 pr-2 rounded-full border border-border hover:border-border-strong bg-surface transition-colors cursor-pointer"
+                aria-label="Account menu"
                 aria-haspopup="true"
                 aria-expanded={isProfileOpen}
               >
-                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-surface-alt flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-surface-alt flex items-center justify-center">
                   {!avatarError && user.avatarUrl ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -564,111 +582,119 @@ export const TopBar: React.FC<TopBarProps> = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-caption font-mono font-bold text-text-primary">
+                    <span className="text-[11px] font-mono font-semibold text-text-primary">
                       {((user.displayName || user.githubLogin || 'U').trim()[0] || 'U').toUpperCase()}
                     </span>
                   )}
                 </div>
+                <ChevronDown size={12} className="text-text-muted hidden sm:block" />
               </button>
 
-              {/* Profile Dropdown Overlay */}
               {isProfileOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-md bg-surface border border-border shadow-lg z-50 p-4 space-y-3">
-                  {/* User Identity Header */}
+                <div className="popover-enter absolute right-0 mt-2 w-72 rounded-lg bg-surface border border-border-strong shadow-dropdown z-50 p-4 space-y-3">
                   <div className="flex items-center gap-3 pb-3 border-b border-border">
-                    <div className="w-10 h-10 rounded-full bg-surface-alt border border-border flex items-center justify-center flex-shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-surface-alt border border-border flex items-center justify-center flex-shrink-0 overflow-hidden">
                       {!avatarError && user.avatarUrl ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={user.avatarUrl}
                           alt={user.displayName || user.githubLogin || 'User'}
                           onError={() => setAvatarError(true)}
-                          className="w-full h-full rounded-full object-cover"
+                          className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-body-sm font-mono font-bold text-text-primary">
+                        <span className="text-body-sm font-mono font-semibold text-text-primary">
                           {((user.displayName || user.githubLogin || 'U').trim()[0] || 'U').toUpperCase()}
                         </span>
                       )}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-body-sm font-semibold text-text-primary truncate">
-                        {user.displayName || user.githubLogin || 'GitHub User'}
-                      </div>
-                      <div className="text-caption font-mono text-text-muted truncate">
+                      <p className="text-body-sm font-semibold text-text-primary truncate">
+                        {user.displayName || user.githubLogin}
+                      </p>
+                      <p className="text-caption font-mono text-text-muted truncate">
                         @{user.githubLogin}
-                      </div>
-                      <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.2 rounded bg-surface-alt text-[10px] font-mono text-text-secondary border border-border">
-                        <span>{user.role === 'ADMIN' ? 'Admin' : (user.role || 'Member')}</span>
-                      </div>
+                      </p>
                     </div>
                   </div>
 
-                  {/* Status Chips */}
-                  <div className="space-y-1.5 bg-surface-alt p-2.5 rounded border border-border text-[11px] font-mono text-text-secondary">
+                  {/* Live Environment Telemetry */}
+                  <div className="space-y-1.5 bg-surface-alt p-2.5 rounded-md border border-border text-[11px] font-mono text-text-secondary">
                     <div className="flex items-center justify-between">
-                      <span className="text-text-muted">Environment:</span>
-                      <span className="text-text-primary font-medium">Staging</span>
+                      <span className="text-text-muted">Environment</span>
+                      <span className="text-text-primary font-medium capitalize">
+                        {healthSummary?.environment || 'local'}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-text-muted">Client Secrets:</span>
-                      <span className="text-semantic-green font-medium">0 Exposed</span>
+                      <span className="text-text-muted">Role</span>
+                      <span className="text-text-primary font-medium">{user.role || 'MEMBER'}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-text-muted">GitHub Mode:</span>
-                      <span className="text-text-primary font-medium">OAuth 2.0 Connected</span>
+                      <span className="text-text-muted">Store</span>
+                      <span className="text-text-primary font-medium truncate max-w-[140px]">
+                        {healthSummary?.databaseMode || 'detecting'}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Navigation Actions */}
-                  <div className="space-y-1 pt-1">
-                    <button
-                      onClick={() => handleNavigate('settings')}
-                      className="w-full text-left px-2.5 py-2 rounded text-body-sm text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors flex items-center gap-2.5"
+                  <div className="space-y-1">
+                    <Link
+                      href="/settings"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="w-full px-2.5 py-2 rounded-md text-body-sm text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors flex items-center gap-2.5"
                     >
                       <Settings size={14} className="text-text-muted" />
-                      <span>Settings &amp; Configuration</span>
-                    </button>
+                      <span>Settings &amp; Integrations</span>
+                    </Link>
 
-                    <button
-                      onClick={() => handleNavigate('agent')}
-                      className="w-full text-left px-2.5 py-2 rounded text-body-sm text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors flex items-center gap-2.5"
-                    >
-                      <Bot size={14} className="text-text-muted" />
-                      <span>DevPilot Agent Workspace</span>
-                    </button>
-
-                    <button
-                      onClick={() => handleNavigate('ingestion')}
-                      className="w-full text-left px-2.5 py-2 rounded text-body-sm text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors flex items-center gap-2.5"
+                    <Link
+                      href={`/repositories?repo=${encodeURIComponent(currentRepo)}`}
+                      onClick={() => setIsProfileOpen(false)}
+                      className="w-full px-2.5 py-2 rounded-md text-body-sm text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors flex items-center gap-2.5"
                     >
                       <FolderGit2 size={14} className="text-text-muted" />
-                      <span>Repository Ingestion</span>
-                    </button>
+                      <span>Repository Directory</span>
+                    </Link>
+
+                    {onNavigateSection && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigateSection('agent');
+                          setIsProfileOpen(false);
+                        }}
+                        className="w-full text-left px-2.5 py-2 rounded-md text-body-sm text-text-secondary hover:text-text-primary hover:bg-surface-alt transition-colors flex items-center gap-2.5"
+                      >
+                        <Bot size={14} className="text-text-muted" />
+                        <span>DevPilot Agent</span>
+                      </button>
+                    )}
 
                     <button
+                      type="button"
                       onClick={handleLogout}
                       disabled={isLoggingOut}
-                      className="w-full text-left px-2.5 py-2 rounded text-body-sm text-semantic-red hover:bg-surface-alt transition-colors flex items-center gap-2.5 disabled:opacity-50 cursor-pointer"
+                      className="w-full text-left px-2.5 py-2 rounded-md text-body-sm text-danger-text hover:bg-danger-soft transition-colors flex items-center gap-2.5 disabled:opacity-50"
                       aria-label="Sign out"
                     >
-                      <LogOut size={14} className={isLoggingOut ? 'animate-spin' : 'text-semantic-red'} />
+                      <LogOut size={14} />
                       <span>{isLoggingOut ? 'Signing out...' : 'Sign out'}</span>
                     </button>
                   </div>
 
-                  {/* Session / Authentication Footer */}
-                  <div className="pt-2 border-t border-border flex items-center justify-between text-caption text-text-muted">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-semantic-green" />
-                      <span className="text-[11px] font-mono">Server Session Active</span>
-                    </div>
-                    <button
-                      onClick={() => handleNavigate('settings')}
-                      className="text-[11px] text-text-muted hover:text-text-primary hover:underline"
+                  <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] font-mono text-text-muted">
+                    <span className="flex items-center gap-1.5">
+                      <Shield size={11} className="text-semantic-green" />
+                      Session active
+                    </span>
+                    <Link
+                      href="/login"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="hover:text-text-primary"
                     >
-                      Configure Keys
-                    </button>
+                      Auth status
+                    </Link>
                   </div>
                 </div>
               )}

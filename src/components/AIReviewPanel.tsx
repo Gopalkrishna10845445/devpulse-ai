@@ -62,19 +62,19 @@ export const AIReviewPanel: React.FC<AIReviewPanelProps> = ({ bulletRewrites }) 
             <div className="flex items-center gap-3">
               <div>
                 <div className="font-mono font-medium text-text-primary">{totalFlaws} issues</div>
-                <div className="text-[10px] text-text-muted">Flaws detected</div>
+                <div className="text-[11px] text-text-muted">Flaws detected</div>
               </div>
             </div>
             <div className="flex items-center gap-3 border-l border-border pl-4">
               <div>
                 <div className="font-mono font-medium text-text-muted">Delta unavailable</div>
-                <div className="text-[10px] text-text-muted">Average delta</div>
+                <div className="text-[11px] text-text-muted">Average delta</div>
               </div>
             </div>
             <div className="flex items-center gap-3 border-l border-border pl-4">
               <div>
                 <div className="font-mono font-medium text-text-primary">{bulletRewrites.length} rewrites</div>
-                <div className="text-[10px] text-text-muted">Ready to apply</div>
+                <div className="text-[11px] text-text-muted">Ready to apply</div>
               </div>
             </div>
           </div>
@@ -92,7 +92,7 @@ export const AIReviewPanel: React.FC<AIReviewPanelProps> = ({ bulletRewrites }) 
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-caption font-medium text-text-primary">Item #{idx + 1}</span>
                       {rewrite.detectedFlaws?.map((flaw, fIdx) => (
-                        <span key={fIdx} className="px-2 py-0.5 rounded-sm bg-red-50 text-semantic-red font-mono text-[9px] border border-red-200">
+                        <span key={fIdx} className="px-2 py-0.5 rounded-sm bg-danger-soft text-danger-text font-mono text-[11px] border border-danger-border">
                           {flaw}
                         </span>
                       ))}
@@ -105,15 +105,15 @@ export const AIReviewPanel: React.FC<AIReviewPanelProps> = ({ bulletRewrites }) 
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-caption">
                     <div className="p-3 rounded-md bg-surface border border-border space-y-1">
-                      <span className="text-[9px] font-mono text-semantic-red uppercase tracking-wider block">− Original</span>
+                      <span className="text-[11px] font-mono text-semantic-red uppercase tracking-wider block">− Original</span>
                       <p className="font-mono text-caption text-text-muted leading-relaxed">{rewrite.originalText}</p>
                     </div>
                     <div className="p-3 rounded-md bg-surface border border-border space-y-1.5 relative">
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-mono text-semantic-green uppercase tracking-wider block">+ Optimized</span>
+                        <span className="text-[11px] font-mono text-semantic-green uppercase tracking-wider block">+ Optimized</span>
                         <button
                           onClick={() => handleCopy(chosenText, rewrite.id)}
-                          className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-[10px] text-text-muted hover:text-text-primary transition-colors flex items-center gap-1 font-mono"
+                          className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-[11px] text-text-muted hover:text-text-primary transition-colors flex items-center gap-1 font-mono"
                         >
                           {copiedId === rewrite.id ? <Check size={10} /> : <Copy size={10} />}
                           {copiedId === rewrite.id ? 'Copied' : 'Copy'}

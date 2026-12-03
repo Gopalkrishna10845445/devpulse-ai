@@ -129,7 +129,7 @@ export const BulletPointEnhancerTab: React.FC<BulletPointEnhancerTabProps> = ({ 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-caption font-mono font-medium text-text-primary">#{idx + 1}</span>
-                  <span className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-[10px] text-text-muted font-mono">
+                  <span className="px-2 py-0.5 rounded-sm bg-surface-alt border border-border text-[11px] text-text-muted font-mono">
                     {focusTitle}
                   </span>
                 </div>
@@ -143,7 +143,7 @@ export const BulletPointEnhancerTab: React.FC<BulletPointEnhancerTabProps> = ({ 
               {rewrite.detectedFlaws && rewrite.detectedFlaws.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {rewrite.detectedFlaws.map((flaw, fIdx) => (
-                    <span key={fIdx} className="px-2 py-0.5 rounded-sm bg-red-50 text-semantic-red border border-red-200 text-[10px] flex items-center gap-1">
+                    <span key={fIdx} className="px-2 py-0.5 rounded-sm bg-danger-soft text-danger-text border border-danger-border text-[11px] flex items-center gap-1">
                       <AlertTriangle size={10} />
                       {flaw}
                     </span>
@@ -154,16 +154,16 @@ export const BulletPointEnhancerTab: React.FC<BulletPointEnhancerTabProps> = ({ 
               {/* Before / After */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="p-3 rounded-md bg-surface-alt border border-border space-y-1">
-                  <span className="text-[10px] font-mono text-semantic-red uppercase tracking-wider block">− Before</span>
+                  <span className="text-[11px] font-mono text-semantic-red uppercase tracking-wider block">− Before</span>
                   <p className="text-caption font-mono text-text-muted leading-relaxed">{rewrite.originalText}</p>
                 </div>
 
                 <div className="p-3 rounded-md bg-surface-alt border border-border space-y-1.5 relative">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-semantic-green uppercase tracking-wider block">+ After</span>
+                    <span className="text-[11px] font-mono text-semantic-green uppercase tracking-wider block">+ After</span>
                     <button
                       onClick={() => handleCopy(chosenRewrite, rewrite.id)}
-                      className="px-2 py-0.5 rounded-sm bg-surface border border-border text-[10px] text-text-muted hover:text-text-primary transition-colors flex items-center gap-1 font-mono"
+                      className="px-2 py-0.5 rounded-sm bg-surface border border-border text-[11px] text-text-muted hover:text-text-primary transition-colors flex items-center gap-1 font-mono"
                     >
                       {copiedId === rewrite.id ? <Check size={10} /> : <Copy size={10} />}
                       {copiedId === rewrite.id ? 'Copied' : 'Copy'}

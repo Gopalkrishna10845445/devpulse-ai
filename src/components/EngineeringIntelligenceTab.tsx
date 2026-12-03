@@ -34,6 +34,8 @@ import { StatusBadge } from './StatusBadge';
 import { CodeFixProposal } from '@/lib/fixes/types';
 import { CodeFixProposalModal } from './CodeFixProposalModal';
 import { normalizeErrorMessage } from '@/lib/errorUtils';
+import { getCachedRepositoryBundle, setCachedRepositoryBundle } from '@/lib/workspaceCache';
+import { InlineAlert } from './ui/Primitives';
 
 interface EngineeringIntelligenceTabProps {
   initialRepoFullName?: string;
@@ -51,11 +53,13 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
   const [repoInput, setRepoInput] = useState(initialRepoFullName);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [report, setReport] = useState<EngineeringHealthReport | null>(null);
+  const [report, setReport] = useState<EngineeringHealthReport | null>(() => {
+    return getCachedRepositoryBundle(initialRepoFullName)?.engineering || null;
+  });
 
   React.useEffect(() => {
     setRepoInput(initialRepoFullName);
-    setReport(null);
+    setReport(getCachedRepositoryBundle(initialRepoFullName)?.engineering || null);
     setErrorMsg(null);
   }, [initialRepoFullName]);
 
@@ -105,10 +109,10 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
       if (res.ok && data.success) {
         setActiveProposal(data.proposal);
       } else {
-        alert(data.error || 'Failed to generate code fix.');
+        setErrorMsg(normalizeErrorMessage(data?.error, 'Failed to generate code fix.'));
       }
     } catch (err: any) {
-      alert(err.message || 'Error generating code fix.');
+      setErrorMsg(normalizeErrorMessage(err?.message, 'Error generating code fix.'));
     } finally {
       setIsGeneratingFix(false);
       setGeneratingFindingId(null);
@@ -184,6 +188,7 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
 
       if (res.ok && data.success) {
         setReport(data.report);
+        setCachedRepositoryBundle(repoInput.trim(), { engineering: data.report });
       } else {
         setErrorMsg(normalizeErrorMessage(data?.error, 'Failed to generate engineering health report.'));
       }
@@ -265,7 +270,7 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
           <button
             type="submit"
             disabled={isAnalyzing || !repoInput.trim()}
-            className="w-full sm:w-auto px-4 py-2 rounded-md bg-text-primary text-white text-body-sm font-medium hover:bg-text-secondary transition-colors disabled:opacity-40 flex items-center justify-center gap-2 whitespace-nowrap"
+            className="w-full sm:w-auto px-4 py-2 rounded-md bg-primary text-white text-body-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-45 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
           >
             {isAnalyzing ? (
               <>
@@ -282,10 +287,7 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
         </form>
 
         {errorMsg && (
-          <div className="p-3 rounded-md bg-surface-alt border border-border text-caption text-red-600 flex items-center gap-2">
-            <AlertCircle size={14} className="flex-shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
+          <InlineAlert tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
         )}
       </div>
 
@@ -309,7 +311,7 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
               return (
                 <div key={idx} className="p-3 rounded-md bg-surface border border-border flex flex-col justify-between">
                   <div className="flex items-center justify-between text-text-muted mb-1">
-                    <span className="text-[10px] uppercase font-mono tracking-wider truncate">{card.label}</span>
+                    <span className="text-[11px] uppercase font-mono tracking-wider truncate">{card.label}</span>
                     <Icon size={12} />
                   </div>
                   <p className="font-mono text-body-sm font-medium text-text-primary truncate">{card.value}</p>
@@ -377,7 +379,7 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
               <div className="rounded-md bg-surface border border-border overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-surface-alt border-b border-border text-[10px] uppercase text-text-muted">
+                    <thead className="bg-surface-alt border-b border-border text-[11px] uppercase text-text-muted">
                       <tr>
                         <th className="p-3">Hotspot File / Module</th>
                         <th className="p-3">Risk Score</th>
@@ -391,18 +393,18 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
                         <tr key={idx} className="hover:bg-surface-alt/50 transition-colors">
                           <td className="p-3 text-text-primary font-medium">{hs.filePath || hs.name}</td>
                           <td className="p-3">
-                            <span className="font-bold">{hs.riskScore}</span>
-                            <span className="text-[10px] text-text-muted">/100</span>
+                            <span className="font-semibold">{hs.riskScore}</span>
+                            <span className="text-[11px] text-text-muted">/100</span>
                           </td>
                           <td className="p-3">
-                            <span className={`px-1.5 py-0.5 rounded-sm text-[10px] uppercase border ${getSeverityBadgeClass(hs.severity)}`}>
+                            <span className={`px-1.5 py-0.5 rounded-sm text-[11px] uppercase border ${getSeverityBadgeClass(hs.severity)}`}>
                               {hs.severity}
                             </span>
                           </td>
                           <td className="p-3">
                             <div className="flex flex-wrap gap-1">
                               {hs.signals.map((sig, sIdx) => (
-                                <span key={sIdx} className="px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[10px] text-text-secondary">
+                                <span key={sIdx} className="px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[11px] text-text-secondary">
                                   {sig}
                                 </span>
                               ))}
@@ -495,13 +497,13 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className={`px-1.5 py-0.5 rounded-sm text-[10px] uppercase font-mono border ${getSeverityBadgeClass(finding.severity)}`}>
+                            <span className={`px-1.5 py-0.5 rounded-sm text-[11px] uppercase font-mono border ${getSeverityBadgeClass(finding.severity)}`}>
                               {finding.severity}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[10px] font-mono text-text-muted uppercase">
+                            <span className="px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-[11px] font-mono text-text-muted uppercase">
                               {finding.category}
                             </span>
-                            <span className="text-[10px] font-mono text-text-muted">
+                            <span className="text-[11px] font-mono text-text-muted">
                               {finding.deterministicRule}
                             </span>
                           </div>
@@ -522,18 +524,18 @@ export const EngineeringIntelligenceTab: React.FC<EngineeringIntelligenceTabProp
                       {isExpanded && (
                         <div className="pt-3 border-t border-border space-y-3 text-body-sm">
                           <div>
-                            <span className="text-[10px] uppercase font-mono text-text-muted block">Impact</span>
+                            <span className="text-[11px] uppercase font-mono text-text-muted block">Impact</span>
                             <p className="text-text-secondary mt-0.5">{finding.impact}</p>
                           </div>
 
                           <div>
-                            <span className="text-[10px] uppercase font-mono text-text-muted block">Recommendation</span>
+                            <span className="text-[11px] uppercase font-mono text-text-muted block">Recommendation</span>
                             <p className="text-text-primary mt-0.5 font-medium">{finding.recommendation}</p>
                           </div>
 
                           {/* Evidence Reference Block */}
                           <div className="p-3 rounded-sm bg-surface-alt border border-border space-y-2 font-mono text-xs">
-                            <span className="text-[10px] uppercase font-mono text-text-muted block">Deterministic Evidence</span>
+                            <span className="text-[11px] uppercase font-mono text-text-muted block">Deterministic Evidence</span>
                             <p className="text-text-primary">{finding.evidence.summary}</p>
                             {finding.evidence.references.length > 0 && (
                               <div className="flex flex-wrap gap-1.5 pt-1">

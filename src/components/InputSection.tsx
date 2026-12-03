@@ -57,7 +57,7 @@ export const InputSection: React.FC<InputSectionProps> = ({
             </button>
           </div>
 
-          <span className="text-[10px] font-mono text-text-muted hidden sm:block">Demo data is labeled</span>
+          <span className="text-[11px] font-mono text-text-muted hidden sm:block">Demo data is labeled</span>
         </div>
 
         {/* TAB 1: PRESETS */}
@@ -77,7 +77,7 @@ export const InputSection: React.FC<InputSectionProps> = ({
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="font-medium text-body-sm text-text-primary">{preset.name}</div>
-                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">
+                    <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-surface-alt border border-border text-text-muted">
                       {preset.experienceLevel}
                     </span>
                   </div>
@@ -86,7 +86,7 @@ export const InputSection: React.FC<InputSectionProps> = ({
                     {preset.summary}
                   </p>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-border text-[10px] font-mono text-text-muted">
+                  <div className="flex items-center justify-between pt-2 border-t border-border text-[11px] font-mono text-text-muted">
                     <span>@{preset.githubUsername}</span>
                     <span>{preset.roleTitle}</span>
                   </div>
